@@ -27,7 +27,8 @@ export function approval(values: Partial<Approval> = {}): Approval {
     arguments: '{"to":"test@example.com","body":"5"}',
     argumentsRedacted: false,
     requestedAt: new Date(Date.now() - 60_000).toISOString(),
-    expiresAt: new Date(Date.now() + 20 * 60_000).toISOString(),
+    // Not a whole minute, or the minutes shown depend on how fast the test renders.
+    expiresAt: new Date(Date.now() + 19.5 * 60_000).toISOString(),
     decidedAt: null,
     decidedBy: null,
     decisionReason: null,
