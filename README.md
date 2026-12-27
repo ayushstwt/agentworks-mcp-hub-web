@@ -8,10 +8,11 @@ agents that use MCP tools.
 
 When an agent wants to use a sensitive tool, the hub pauses the run until a person decides. Here you do that:
 
-- **Approval inbox.** What is waiting, for how long, and what was decided before.
+- **Approval inbox.** What is waiting, most urgent first, with the time left, and what was decided before.
 - **Approval detail.** The exact arguments of the call, with warnings about hidden parts and untrusted texts, to approve or
   deny.
-- **Run viewer.** The status, the numbers and the full trace of a run, with its approvals. Paused runs can be cancelled.
+- **Run viewer.** All runs, filtered by status, agent and day, and the full trace of each run, with its approvals. Paused runs
+  can be cancelled.
 
 Servers, tools and agents are still managed through the [API of the hub](https://github.com/ayushstwt/agentworks-mcp-hub#api).
 
@@ -19,7 +20,7 @@ Servers, tools and agents are still managed through the [API of the hub](https:/
 
 ## Quickstart
 
-You need Docker, PowerShell 7 and Node 24.15 or newer (24 or 26).
+You need Docker, PowerShell 7 and Node 24.15 or newer (24 or 26). The hub has to be new enough to have `GET /api/v1/runs`.
 
 1. Start the hub with its demo server. Follow the
    [quickstart of the hub](https://github.com/ayushstwt/agentworks-mcp-hub#quickstart) up to step 6. You then have a run that waits
@@ -42,20 +43,28 @@ If the hub is not at `http://localhost:8080`, copy `.env.example` to `.env` and 
 | ------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | "The hub cannot be reached"           | It is not running, or `MCPHUB_URL` is wrong. Restart `npm run dev` after changing it                |
 | "The hub does not accept this key"    | The key differs from the one the hub was started with. A variable in the shell wins over its `.env` |
+| "This UI needs a newer hub"           | The hub has no `GET /api/v1/runs`. Update it. The inbox still works, but its order is unknown       |
 | You have to log in after every reload | That is the default. Check "Remember for this tab" to avoid it                                      |
 
 ## Security
 
 ### An exception from the advice of the hub
 
-The production notes of the hub say: never put the admin key into a browser. That is good advice, because the key gives full
-access. **This UI is a deliberate exception.** The hub has no user accounts yet, so there is no weaker login that it could use.
-Only use it over HTTPS and on a computer you trust.
+The admin key can do everything. So the hub advises not to store it in a web page, an app or anything else that others can read,
+and not to enter it on a machine or in a network you do not trust. **This UI is a deliberate exception**, because there is no
+weaker login yet:
+
+- It keeps the key in memory only, unless you check "Remember for this tab". Then the key is also in the `sessionStorage` of
+  that tab, and may be kept by the session-restore features of the browser.
+- It is made to run on the same origin as the API, behind a reverse proxy with HTTPS, which has to send the strict
+  Content-Security-Policy.
+
+Everything else in the advice still applies: only use it on a computer and in a network you trust.
 
 ### What protects the key
 
-- **Only in memory.** The key is in one variable and gone after a reload. "Remember for this tab" also puts it into
-  `sessionStorage`, which other tabs cannot read. It is never written to `localStorage`, cookies or addresses.
+- **Only in memory by default.** The key is in one variable and gone after a reload. "Remember for this tab" also puts it into
+  `sessionStorage`, which other tabs cannot read. It is never written to `localStorage`, cookies, addresses or the history.
 - **Idle timeout.** After 15 minutes without mouse, keyboard or touch input, the key and all loaded data are forgotten and
   running requests are stopped. Automatic refreshing does not count as activity. The same happens at once when the hub refuses
   the key, or when you log out.
@@ -79,7 +88,7 @@ visible order of the characters around them.
 - **There is one admin.** The hub cannot tell who decided something, and everybody with the key can do everything.
 - **The hub does not slow down failed logins.** Limit requests in the reverse proxy and restrict who can reach it.
 - A browser may offer to save the key as a password. Decline that.
-- Some browsers write `sessionStorage` to the disk to restore tabs after a crash.
+- With "Remember for this tab", the key may be kept by the session-restore features of the browser.
 
 Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 

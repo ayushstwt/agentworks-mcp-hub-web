@@ -20,8 +20,8 @@ export function Trace({ steps, approvals }: { steps: Step[]; approvals: Approval
         <p>There are no steps yet.</p>
       ) : (
         <ol className={styles.trace} aria-labelledby="trace">
-          {steps.map((step, index) => (
-            <TraceStep key={step.seq ?? index} step={step} approvals={approvals} />
+          {steps.map((step) => (
+            <TraceStep key={step.seq} step={step} approvals={approvals} />
           ))}
         </ol>
       )}
@@ -44,16 +44,16 @@ export function Trace({ steps, approvals }: { steps: Step[]; approvals: Approval
 
 function TraceStep({ step, approvals }: { step: Step; approvals: Approval[] }) {
   const isApproval = step.type === 'APPROVAL_REQUESTED' || step.type === 'APPROVAL_DECIDED'
-  const approval = isApproval ? approvalOf(step, approvals) : null
+  const approvalId = step.approvalId ?? (isApproval ? onlyApprovalOf(step, approvals) : null)
   return (
     <li className={isApproval ? `${styles.step} ${styles.approval}` : styles.step}>
       <div className="actions">
         <strong>
-          {step.seq}. {step.type != null && Object.hasOwn(TITLES, step.type) ? TITLES[step.type] : 'Step'}
+          {step.seq}. {Object.hasOwn(TITLES, step.type) ? TITLES[step.type] : 'Step'}
         </strong>
         {step.toolName != null && <UntrustedText text={step.toolName} />}
         <StatusBadge status={step.outcome} />
-        {approval && <Link to={`/approvals/${approval.id}`}>Approval #{approval.id}</Link>}
+        {approvalId !== null && <Link to={`/approvals/${approvalId}`}>Approval #{approvalId}</Link>}
       </div>
       <p className="hint">
         {formatDateTime(step.recordedAt)}
@@ -64,7 +64,7 @@ function TraceStep({ step, approvals }: { step: Step; approvals: Approval[] }) {
       {step.arguments != null && (
         <>
           <p>Arguments</p>
-          <UntrustedText as="block" label={`Arguments of step ${step.seq ?? ''}`} text={step.arguments} />
+          <UntrustedText as="block" label={`Arguments of step ${step.seq}`} text={step.arguments} />
         </>
       )}
       {step.result != null && (
@@ -72,17 +72,19 @@ function TraceStep({ step, approvals }: { step: Step; approvals: Approval[] }) {
           <p>
             {isApproval ? 'Note' : step.type === 'MODEL_CALL' ? 'Text of the model' : 'Result (untrusted)'}
           </p>
-          <UntrustedText as="block" label={`Result of step ${step.seq ?? ''}`} text={step.result} />
+          <UntrustedText as="block" label={`Result of step ${step.seq}`} text={step.result} />
         </>
       )}
     </li>
   )
 }
 
-/** The hub does not say which approval a step belongs to. So there is only a link if just one is possible. */
-function approvalOf(step: Step, approvals: Approval[]): Approval | null {
+/**
+ * The hub does not say which approval a later decision belongs to. So there is only a link if just one is possible.
+ */
+function onlyApprovalOf(step: Step, approvals: Approval[]): number | null {
   const candidates = approvals.filter(
-    (approval) => approval.toolId != null && approval.toolId === step.toolId,
+    (approval) => approval.toolId !== null && approval.toolId === step.toolId,
   )
-  return candidates.length === 1 ? (candidates[0] ?? null) : null
+  return candidates.length === 1 ? (candidates[0]?.id ?? null) : null
 }

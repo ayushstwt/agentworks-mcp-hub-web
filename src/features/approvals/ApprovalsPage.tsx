@@ -1,12 +1,13 @@
 import { Link, useSearchParams } from 'react-router'
 import { useApprovals, type Listed } from '../../api/queries'
-import type { Approval, ApprovalStatus } from '../../api/types'
+import type { Approval, ApprovalSort, ApprovalStatus } from '../../api/types'
 import { AgentName } from '../../components/AgentName'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import { formatDateTime } from '../../components/format'
-import { parsePage } from '../../components/ids'
+import { IgnoredParams } from '../../components/IgnoredParams'
 import { PageTitle } from '../../components/PageTitle'
 import { Pagination } from '../../components/Pagination'
+import { oneOf, pagingParams, ParamReader, type Paging } from '../../components/params'
 import { RefreshBar } from '../../components/RefreshBar'
 import { StatusBadge } from '../../components/StatusBadge'
 import { UntrustedText } from '../../components/UntrustedText'
@@ -22,30 +23,74 @@ const FILTERS: Record<ApprovalStatus | 'ALL', string> = {
   ALL: 'All',
 }
 
-function isFilter(value: string | null): value is keyof typeof FILTERS {
-  return value !== null && Object.hasOwn(FILTERS, value)
+type Filter = keyof typeof FILTERS
+
+const SORTS: Record<ApprovalSort, string> = {
+  expiresAt: 'Expires soonest',
+  requestedAt: 'Newest first',
+}
+
+/** What is urgent only matters while it is pending. In other lists, what expired long ago would come first. */
+function defaultSort(filter: Filter): ApprovalSort {
+  return filter === 'PENDING' ? 'expiresAt' : 'requestedAt'
+}
+
+function readAddress(params: URLSearchParams) {
+  const reader = new ParamReader(params)
+  const filter = reader.read('status', oneOf(FILTERS)) ?? 'PENDING'
+  const sort = reader.read('sort', oneOf(SORTS)) ?? defaultSort(filter)
+  const paging = reader.paging()
+  return { filter, sort, paging, ignored: reader.ignored }
+}
+
+function addressOf(filter: Filter, sort: ApprovalSort, paging: Paging): Record<string, string> {
+  return { status: filter, ...(sort !== defaultSort(filter) && { sort }), ...pagingParams(paging) }
 }
 
 export function ApprovalsPage() {
   const [params, setParams] = useSearchParams()
-  const wanted = params.get('status')
-  const filter = isFilter(wanted) ? wanted : 'PENDING'
-  const page = parsePage(params.get('page'))
-  const query = useApprovals(filter === 'ALL' ? null : filter, page)
+  const { filter, sort, paging, ignored } = readAddress(params)
+  const firstPage = { ...paging, page: 0 }
+  const query = useApprovals(filter === 'ALL' ? null : filter, sort, paging)
 
   return (
     <>
       <PageTitle>Approvals</PageTitle>
       <div className="toolbar">
-        <div>
-          <label htmlFor="status">Status</label>
-          <select id="status" value={filter} onChange={(event) => setParams({ status: event.target.value })}>
-            {Object.entries(FILTERS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+        <div className="filters">
+          <div>
+            <label htmlFor="status">Status</label>
+            <select
+              id="status"
+              value={filter}
+              onChange={(event) => {
+                const next = oneOf(FILTERS)(event.target.value) ?? 'PENDING'
+                setParams(addressOf(next, defaultSort(next), firstPage))
+              }}
+            >
+              {Object.entries(FILTERS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="sort">Sort by</label>
+            <select
+              id="sort"
+              value={sort}
+              onChange={(event) =>
+                setParams(addressOf(filter, oneOf(SORTS)(event.target.value) ?? sort, firstPage))
+              }
+            >
+              {Object.entries(SORTS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
         <RefreshBar
           updatedAt={query.dataUpdatedAt}
@@ -53,25 +98,43 @@ export function ApprovalsPage() {
           onRefresh={() => void query.refetch()}
         />
       </div>
+      {ignored && <IgnoredParams />}
       {query.isError && (
         <ErrorNotice error={query.error} title="The approvals could not be loaded">
           {query.data && <p>The list below may be outdated.</p>}
         </ErrorNotice>
       )}
       {query.isPending && <p role="status">Loading…</p>}
-      {query.data && <ApprovalTable list={query.data} filter={filter} />}
+      {query.data && <ApprovalTable list={query.data} filter={filter} sort={sort} />}
       {query.data && (
         <Pagination
           page={query.data.page}
-          current={page}
-          onChange={(next) => setParams({ status: filter, page: String(next + 1) })}
+          current={paging.page}
+          onChange={(page) => setParams(addressOf(filter, sort, { ...paging, page }))}
         />
       )}
     </>
   )
 }
 
-function ApprovalTable({ list, filter }: { list: Listed<Approval>; filter: keyof typeof FILTERS }) {
+/**
+ * An older hub ignores the sort without a word. It also sends no names of agents in this list, which is how to
+ * recognize it.
+ */
+function orderOf(approvals: Approval[], sort: ApprovalSort): string {
+  if (approvals.some((approval) => approval.agentName == null)) {
+    return 'The order is unknown, because this hub may be too old to sort. Look at the time left in each row.'
+  }
+  return sort === 'expiresAt' ? 'Expires soonest first.' : 'Newest first.'
+}
+
+interface TableProps {
+  list: Listed<Approval>
+  filter: Filter
+  sort: ApprovalSort
+}
+
+function ApprovalTable({ list, filter, sort }: TableProps) {
   const now = useNow(list.items.some((approval) => approval.status === 'PENDING'))
   if (list.items.length === 0) {
     return (
@@ -81,7 +144,9 @@ function ApprovalTable({ list, filter }: { list: Listed<Approval>; filter: keyof
   return (
     <div className="table-wrap">
       <table>
-        <caption className="hint">Newest first. Open an approval to read its arguments and decide.</caption>
+        <caption className="hint">
+          {orderOf(list.items, sort)} Open an approval to read its arguments and decide.
+        </caption>
         <thead>
           <tr>
             <th scope="col">Approval</th>
@@ -101,8 +166,8 @@ function ApprovalTable({ list, filter }: { list: Listed<Approval>; filter: keyof
               <td>
                 <UntrustedText text={approval.toolName} />
               </td>
-              <td>
-                <AgentName id={approval.agentId} />
+              <td className="agent excerpt">
+                <AgentName id={approval.agentId} name={approval.agentName} />
               </td>
               <td>
                 <StatusBadge status={approval.status} />

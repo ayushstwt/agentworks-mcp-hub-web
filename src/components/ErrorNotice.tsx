@@ -3,7 +3,6 @@ import { ApiError } from '../api/errors'
 import { UntrustedText } from './UntrustedText'
 
 const EXPLANATIONS: Record<string, string> = {
-  E015: 'This agent does not exist. It may have been deleted.',
   E018: 'This run does not exist. It may have been deleted.',
   E027: 'This approval does not exist. It may have been deleted together with its run.',
   E028: 'This approval was already decided or cancelled. Your decision was not saved.',

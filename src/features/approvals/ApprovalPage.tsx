@@ -3,9 +3,10 @@ import { Link, useParams } from 'react-router'
 import { ApiError } from '../../api/errors'
 import { useApproval, useDecide } from '../../api/queries'
 import type { Approval, DecisionRequest } from '../../api/types'
+import { AgentName } from '../../components/AgentName'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import { formatDateTime } from '../../components/format'
-import { parseId } from '../../components/ids'
+import { parseId } from '../../components/params'
 import { NotFound } from '../../components/NotFound'
 import { PageTitle } from '../../components/PageTitle'
 import { RefreshBar } from '../../components/RefreshBar'
@@ -84,7 +85,7 @@ function Details({ approval, clockOffsetMs }: { approval: Approval; clockOffsetM
         </dd>
         <dt>Agent</dt>
         <dd>
-          <UntrustedText text={approval.agentName} />
+          <AgentName id={approval.agentId} name={approval.agentName} />
         </dd>
         <dt>Run</dt>
         <dd>

@@ -1,23 +1,34 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { checked, checkedList, request, type Page } from './client'
 import { ApiError } from './errors'
+import type { Paging } from '../components/params'
 import {
   AGENT_FIELDS,
   APPROVAL_FIELDS,
   RUN_FIELDS,
+  STEP_FIELDS,
   type Agent,
   type Approval,
+  type ApprovalSort,
   type ApprovalStatus,
   type DecisionRequest,
   type Run,
+  type RunStatus,
+  type Step,
 } from './types'
 
 export const POLL_MS = 10_000
 export const POLL_RUNNING_MS = 3_000
 
-const PAGE_SIZE = 20
 const AGENTS_PAGE_SIZE = 100
 const MAX_AGENT_PAGES = 10
+
+export interface RunFilters {
+  status: RunStatus | null
+  agentId: number | null
+  /** UTC days as YYYY-MM-DD, both included. The hub wants both or none. */
+  days: { from: string; to: string } | null
+}
 
 export interface Listed<T> {
   items: T[]
@@ -28,10 +39,11 @@ export interface Listed<T> {
 /** Query keys only hold ids, filters and page numbers. The admin key must never be part of one. */
 const keys = {
   approvals: ['approvals'] as const,
-  approvalList: (status: ApprovalStatus | null, page: number) => ['approvals', 'list', status, page] as const,
+  approvalList: (filter: string, { page, size }: Paging) =>
+    ['approvals', 'list', filter, page, size] as const,
   approval: (id: number) => ['approvals', 'detail', id] as const,
   runs: ['runs'] as const,
-  runList: (agentId: number, page: number) => ['runs', 'list', agentId, page] as const,
+  runList: (filter: string, { page, size }: Paging) => ['runs', 'list', filter, page, size] as const,
   run: (id: number) => ['runs', 'detail', id] as const,
   agents: ['agents'] as const,
 }
@@ -61,19 +73,21 @@ async function list<T>(
   return { items, page: page ?? { number: 0, totalPages: 1, totalItems: items.length }, clockOffsetMs }
 }
 
-export function useApprovals(status: ApprovalStatus | null, page: number) {
+/** One page of a filtered list. `filter` is a query string without the paging. */
+function pathOf(path: '/api/v1/approvals' | '/api/v1/runs', filter: string, { page, size }: Paging) {
+  return `${path}?${filter === '' ? '' : `${filter}&`}page=${page}&size=${size}` as const
+}
+
+export function useApprovals(status: ApprovalStatus | null, sort: ApprovalSort, paging: Paging) {
+  const filter = new URLSearchParams({ ...(status !== null && { status }), sort }).toString()
   return useQuery({
-    queryKey: keys.approvalList(status, page),
+    queryKey: keys.approvalList(filter, paging),
     queryFn: ({ signal }) =>
-      list<Approval>(
-        `/api/v1/approvals?${status === null ? '' : `status=${status}&`}page=${page}&size=${PAGE_SIZE}`,
-        APPROVAL_FIELDS,
-        signal,
-      ),
+      list<Approval>(pathOf('/api/v1/approvals', filter, paging), APPROVAL_FIELDS, signal),
     // Pauses while the tab is hidden, which is the default of refetchInterval.
     refetchInterval: POLL_MS,
     // Keeps the old page visible while the next one loads, but never the rows of another filter.
-    placeholderData: (previous, query) => (query?.queryKey[2] === status ? previous : undefined),
+    placeholderData: (previous, query) => (query?.queryKey[2] === filter ? previous : undefined),
   })
 }
 
@@ -93,7 +107,7 @@ export function useApproval(id: number) {
   })
 }
 
-/** All agents, because their names are needed wherever the hub only sends an id. */
+/** All agents to choose from. Deleted ones are not among them. */
 export function useAgents() {
   return useQuery({
     queryKey: keys.agents,
@@ -115,14 +129,17 @@ export function useAgents() {
   })
 }
 
-export function useRuns(agentId: number | null, page: number) {
+export function useRuns({ status, agentId, days }: RunFilters, paging: Paging) {
+  const filter = new URLSearchParams({
+    ...(status !== null && { status }),
+    ...(agentId !== null && { agentId: String(agentId) }),
+    ...days,
+  }).toString()
   return useQuery({
-    queryKey: keys.runList(agentId ?? 0, page),
-    enabled: agentId !== null,
-    queryFn: ({ signal }) =>
-      list<Run>(`/api/v1/agents/${agentId ?? 0}/runs?page=${page}&size=${PAGE_SIZE}`, RUN_FIELDS, signal),
+    queryKey: keys.runList(filter, paging),
+    queryFn: ({ signal }) => list<Run>(pathOf('/api/v1/runs', filter, paging), RUN_FIELDS, signal),
     refetchInterval: POLL_MS,
-    placeholderData: (previous, query) => (query?.queryKey[2] === agentId ? previous : undefined),
+    placeholderData: (previous, query) => (query?.queryKey[2] === filter ? previous : undefined),
   })
 }
 
@@ -133,7 +150,11 @@ export function useRun(id: number) {
       const { data, clockOffsetMs } = await request(`/api/v1/runs/${id}`, { signal })
       const run = checked<Run>(data, RUN_FIELDS)
       return {
-        run: { ...run, approvals: checkedList<Approval>(run.approvals ?? [], APPROVAL_FIELDS) },
+        run: {
+          ...run,
+          steps: checkedList<Step>(run.steps ?? [], STEP_FIELDS),
+          approvals: checkedList<Approval>(run.approvals ?? [], APPROVAL_FIELDS),
+        },
         clockOffsetMs,
       }
     },

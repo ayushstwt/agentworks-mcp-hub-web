@@ -2,8 +2,9 @@ import { http, HttpResponse } from 'msw'
 import type { components } from '../api/schema.gen'
 
 type Schemas = components['schemas']
-/** As the hub sends it: a field can be null, which its document does not say. */
-type Json<T> = { [Key in keyof T]?: T[Key] | null }
+type Approval = Schemas['ApprovalResponse']
+type Run = Schemas['AgentRunResponse']
+type Step = Schemas['AgentRunStepResponse']
 
 export const TEST_KEY = 'test-admin-key'
 
@@ -11,7 +12,10 @@ export const TEST_KEY = 'test-admin-key'
 export const HOSTILE =
   '<script>window.pwned=1</script><img src=x onerror="window.pwned=2">\u202Etxt.exe\u202C zero\u200Bwidth'
 
-export function approval(values: Json<Schemas['ApprovalResponse']> = {}): Json<Schemas['ApprovalResponse']> {
+export const VERY_LONG = 'x'.repeat(20_000)
+
+/** As it is in a run and in the answer to a decision. */
+export function approval(values: Partial<Approval> = {}): Approval {
   return {
     id: 7,
     runId: 100,
@@ -32,25 +36,25 @@ export function approval(values: Json<Schemas['ApprovalResponse']> = {}): Json<S
   }
 }
 
+/** As it is in the list of approvals. */
+export function listedApproval(values: Partial<Approval> = {}): Approval {
+  return approval({ agentName: 'Mail agent', ...values })
+}
+
 /** With the fields that only a single approval has. */
-export function approvalDetail(values: Json<Schemas['ApprovalResponse']> = {}) {
-  return approval({
-    agentName: 'Mail agent',
+export function approvalDetail(values: Partial<Approval> = {}): Approval {
+  return listedApproval({
     runInputMessage: 'Mail the result to test@example.com',
     untrustedToolDescription: 'Sends an email',
     ...values,
   })
 }
 
-export function run(
-  values: Json<Omit<Schemas['AgentRunResponse'], 'steps' | 'approvals'>> & {
-    steps?: Json<Schemas['AgentRunStepResponse']>[]
-    approvals?: Json<Schemas['ApprovalResponse']>[]
-  } = {},
-) {
+export function run(values: Partial<Run> = {}): Run {
   return {
     id: 100,
     agentId: 1,
+    agentName: 'Mail agent',
     status: 'COMPLETED',
     inputMessage: 'What is 17 plus 25?',
     finalAnswer: '17 plus 25 is 42.',
@@ -63,7 +67,7 @@ export function run(
   }
 }
 
-export function step(values: Json<Schemas['AgentRunStepResponse']>): Json<Schemas['AgentRunStepResponse']> {
+export function step(values: Partial<Step>): Step {
   return {
     seq: 1,
     type: 'MODEL_CALL',
@@ -72,6 +76,7 @@ export function step(values: Json<Schemas['AgentRunStepResponse']>): Json<Schema
     outcome: 'SUCCESS',
     durationMs: 640,
     recordedAt: '2026-01-15T10:15:31Z',
+    approvalId: null,
     ...values,
   }
 }
@@ -99,5 +104,6 @@ export function failure(status: number, errorCode: string, message: string, erro
 
 export const unauthorized = () => failure(401, 'E004', 'Authentication required')
 
+/** Only the filter of the run list needs it. */
 export const agentsHandler = (...agents: { id: number; name: string }[]) =>
   http.get('/api/v1/agents', () => listOf(agents.length > 0 ? agents : [{ id: 1, name: 'Mail agent' }]))

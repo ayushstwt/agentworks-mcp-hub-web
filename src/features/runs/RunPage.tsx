@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useCancelRun, useRun } from '../../api/queries'
-import { rawText, type Approval, type Run, type RunStatus } from '../../api/types'
+import { rawText, type Approval, type Run, type RunStatus, type Step } from '../../api/types'
 import { AgentName } from '../../components/AgentName'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import { formatDateTime, formatDuration, toMillis } from '../../components/format'
-import { parseId } from '../../components/ids'
+import { parseId } from '../../components/params'
 import { NotFound } from '../../components/NotFound'
 import { PageTitle } from '../../components/PageTitle'
 import { RefreshBar } from '../../components/RefreshBar'
@@ -14,7 +14,7 @@ import { StatusBadge } from '../../components/StatusBadge'
 import { UntrustedText } from '../../components/UntrustedText'
 import { Trace } from './Trace'
 
-type LoadedRun = Run & { approvals: Approval[] }
+type LoadedRun = Run & { steps: Step[]; approvals: Approval[] }
 
 /** What the codes mean that end a run. All codes are in the README of the hub. */
 const RUN_ERRORS: Record<string, string> = {
@@ -38,8 +38,9 @@ function RunDetails({ id }: { id: number }) {
   const query = useRun(id)
   return (
     <>
-      <p>
-        <Link to={query.data ? `/runs?agent=${query.data.run.agentId}` : '/runs'}>Runs of this agent</Link>
+      <p className="actions">
+        <Link to="/runs">All runs</Link>
+        {query.data && <Link to={`/runs?agent=${query.data.run.agentId}`}>Runs of this agent</Link>}
       </p>
       <div className="toolbar">
         <PageTitle>{`Run #${id}`}</PageTitle>
@@ -59,7 +60,7 @@ function RunDetails({ id }: { id: number }) {
         <>
           <Cancel id={id} status={query.data.run.status} />
           <Summary run={query.data.run} />
-          <Trace steps={query.data.run.steps ?? []} approvals={query.data.run.approvals} />
+          <Trace steps={query.data.run.steps} approvals={query.data.run.approvals} />
         </>
       )}
     </>
@@ -67,7 +68,7 @@ function RunDetails({ id }: { id: number }) {
 }
 
 function Summary({ run }: { run: LoadedRun }) {
-  const steps = run.steps ?? []
+  const { steps } = run
   const pending = run.approvals.filter((approval) => approval.status === 'PENDING')
   return (
     <>
@@ -107,7 +108,7 @@ function Summary({ run }: { run: LoadedRun }) {
         )}
         <dt>Agent</dt>
         <dd>
-          <AgentName id={run.agentId} />
+          <AgentName id={run.agentId} name={run.agentName} />
         </dd>
         <dt>Started</dt>
         <dd>{formatDateTime(run.startedAt)}</dd>
@@ -125,7 +126,7 @@ function Summary({ run }: { run: LoadedRun }) {
         <dd>{run.approvals.length}</dd>
         <dt>Tokens</dt>
         <dd>
-          {run.promptTokens ?? 0} in, {run.completionTokens ?? 0} out
+          {run.promptTokens} in, {run.completionTokens} out
         </dd>
       </dl>
       <h2>Message</h2>

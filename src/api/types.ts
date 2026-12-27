@@ -17,27 +17,31 @@ export function rawText(text: Untrusted | null | undefined): string {
   return typeof text === 'string' ? text : ''
 }
 
-/**
- * A generated type as it really arrives. The hub's document does not say which fields can be missing or null,
- * so all of them can be.
- */
+/** A generated type with every free text as Untrusted. What can be missing or null stays as the hub documents it. */
 export type Wire<T> = T extends readonly (infer Item)[]
   ? Wire<Item>[]
   : T extends object
-    ? { [Key in keyof T]?: Wire<Exclude<T[Key], undefined>> | null }
+    ? { [Key in keyof T]: Wire<T[Key]> }
     : T extends string
       ? string extends T
         ? Untrusted
         : T
       : T
 
-/** With the fields that the UI cannot do without. The client checks that they are there. */
-type With<T, Key extends keyof T> = Omit<T, Key> & { [K in Key]-?: NonNullable<T[K]> }
+/** The fields that the hub documents as always there and never null. */
+type Essential<T> = {
+  [Key in keyof T]-?: undefined extends T[Key] ? never : null extends T[Key] ? never : Key
+}[keyof T]
 
-export type WireApproval = Wire<Schemas['ApprovalResponse']>
-export type WireRun = Wire<Schemas['AgentRunResponse']>
-export type WireAgent = Wire<Schemas['AgentResponse']>
+export type Approval = Wire<Schemas['ApprovalResponse']>
+export type Run = Wire<Schemas['AgentRunResponse']>
+export type Step = Wire<Schemas['AgentRunStepResponse']>
+export type Agent = Wire<Schemas['AgentResponse']>
 
+/*
+ * The fields that the UI cannot do without. The types only repeat what the hub promises, so the client checks that
+ * these are there. A missing agentName is no reason to hide a run, so it is not one of them.
+ */
 export const APPROVAL_FIELDS = [
   'id',
   'runId',
@@ -47,28 +51,36 @@ export const APPROVAL_FIELDS = [
   'argumentsRedacted',
   'requestedAt',
   'expiresAt',
-] as const satisfies readonly (keyof WireApproval)[]
-export type Approval = With<WireApproval, (typeof APPROVAL_FIELDS)[number]>
+] as const satisfies readonly Essential<Approval>[]
 
 export const RUN_FIELDS = [
   'id',
   'agentId',
   'status',
   'startedAt',
-] as const satisfies readonly (keyof WireRun)[]
-export type Run = Omit<With<WireRun, (typeof RUN_FIELDS)[number]>, 'approvals'> & {
-  approvals?: Approval[] | null
+  'promptTokens',
+  'completionTokens',
+] as const satisfies readonly Essential<Run>[]
+
+export const STEP_FIELDS = [
+  'seq',
+  'type',
+  'outcome',
+  'durationMs',
+  'recordedAt',
+] as const satisfies readonly Essential<Step>[]
+
+export const AGENT_FIELDS = ['id', 'name'] as const satisfies readonly Essential<Agent>[]
+
+export type FieldError = Wire<Schemas['ApiError']>
+/** All of it can be missing, because a proxy may answer instead of the hub. */
+export type Envelope = Partial<Omit<Wire<Schemas['ApiResponseApprovalResponse']>, 'data'>> & {
+  data?: unknown
 }
 
-export const AGENT_FIELDS = ['id', 'name'] as const satisfies readonly (keyof WireAgent)[]
-export type Agent = With<WireAgent, (typeof AGENT_FIELDS)[number]>
-
-export type Step = Wire<Schemas['AgentRunStepResponse']>
-export type FieldError = Wire<Schemas['ApiError']>
-export type Envelope = Omit<Wire<Schemas['ApiResponseApprovalResponse']>, 'data'> & { data?: unknown }
-
-export type ApprovalStatus = NonNullable<Schemas['ApprovalResponse']['status']>
-export type RunStatus = NonNullable<Schemas['AgentRunResponse']['status']>
-export type StepOutcome = NonNullable<Schemas['AgentRunStepResponse']['outcome']>
-export type StepType = NonNullable<Schemas['AgentRunStepResponse']['type']>
+export type ApprovalStatus = Approval['status']
+export type ApprovalSort = 'expiresAt' | 'requestedAt'
+export type RunStatus = Run['status']
+export type StepOutcome = Step['outcome']
+export type StepType = Step['type']
 export type DecisionRequest = Schemas['ApprovalDecisionRequest']

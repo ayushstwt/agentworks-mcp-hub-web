@@ -17,7 +17,10 @@
             "description": "Denied out of what an admin approved or denied, from 0 to 1. Null if there is none",
             "example": 0.1667,
             "format": "double",
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "approvalsRequested": {
             "example": 9,
@@ -28,7 +31,10 @@
             "description": "Model calls per finished run. Null if there are none",
             "example": 2.6,
             "format": "double",
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "completionTokens": {
             "example": 980,
@@ -49,9 +55,23 @@
             "description": "As in the summary",
             "example": 0.8889,
             "format": "double",
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           }
         },
+        "required": [
+          "agentId",
+          "agentName",
+          "approvalDenialRate",
+          "approvalsRequested",
+          "averageSteps",
+          "completionTokens",
+          "promptTokens",
+          "runs",
+          "successRate"
+        ],
         "type": "object"
       },
       "AgentRequest": {
@@ -114,7 +134,10 @@
           },
           "description": {
             "example": "Answers arithmetic questions",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "enabled": {
             "example": true,
@@ -129,11 +152,17 @@
             "description": "Null for the configured limit",
             "example": 5,
             "format": "int32",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "model": {
             "description": "Null for the configured default",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "name": {
             "example": "Calculator",
@@ -158,6 +187,19 @@
             "type": "string"
           }
         },
+        "required": [
+          "createdOn",
+          "description",
+          "enabled",
+          "id",
+          "maxSteps",
+          "model",
+          "name",
+          "slug",
+          "systemPrompt",
+          "tools",
+          "updatedOn"
+        ],
         "type": "object"
       },
       "AgentRunRequest": {
@@ -180,6 +222,11 @@
             "format": "int64",
             "type": "integer"
           },
+          "agentName": {
+            "description": "Also of a deleted agent",
+            "example": "Calculator",
+            "type": "string"
+          },
           "approvals": {
             "description": "All approvals of the run. Not part of lists",
             "items": {
@@ -194,15 +241,24 @@
           },
           "errorCode": {
             "description": "Why the run failed, otherwise null",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "finalAnswer": {
             "example": "17 plus 25 is 42.",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "finishedAt": {
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "id": {
             "example": 100,
@@ -211,7 +267,10 @@
           },
           "inputMessage": {
             "example": "What is 17 plus 25?",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "pendingApprovalIds": {
             "description": "What has to be decided before the run goes on",
@@ -254,10 +313,32 @@
             "type": "array"
           }
         },
+        "required": [
+          "agentId",
+          "agentName",
+          "completionTokens",
+          "errorCode",
+          "finalAnswer",
+          "finishedAt",
+          "id",
+          "inputMessage",
+          "promptTokens",
+          "startedAt",
+          "status"
+        ],
         "type": "object"
       },
       "AgentRunStepResponse": {
         "properties": {
+          "approvalId": {
+            "description": "The approval that this step requested, or that the hub denied without asking. Null for all other steps, also for later decisions",
+            "example": 7,
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "arguments": {
             "example": {
               "a": 17,
@@ -302,11 +383,17 @@
             "description": "Null for model calls and unknown tools",
             "example": 10,
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "toolName": {
             "example": "calc.add",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "type": {
             "enum": [
@@ -319,6 +406,16 @@
             "type": "string"
           }
         },
+        "required": [
+          "approvalId",
+          "durationMs",
+          "outcome",
+          "recordedAt",
+          "seq",
+          "toolId",
+          "toolName",
+          "type"
+        ],
         "type": "object"
       },
       "AgentTool": {
@@ -338,6 +435,11 @@
             "type": "string"
           }
         },
+        "required": [
+          "id",
+          "offered",
+          "qualifiedName"
+        ],
         "type": "object"
       },
       "AgentToolsRequest": {
@@ -371,13 +473,19 @@
             "description": "Active time, without waiting for approvals. Null if there is none",
             "example": 2140,
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "averageSteps": {
             "description": "Model calls per finished run. Null if there are none",
             "example": 2.4,
             "format": "double",
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "awaitingApprovalNow": {
             "description": "Paused runs right now. Ignores the date range",
@@ -395,7 +503,10 @@
             "description": "Start of the oldest run there is, UTC. Ignores the date range. Null if there are no runs",
             "example": "2025-11-02T08:15:00Z",
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "from": {
             "description": "First UTC day",
@@ -406,7 +517,10 @@
           "p95DurationMs": {
             "example": 6320,
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "promptTokens": {
             "description": "Lower bound: failed model calls add nothing",
@@ -437,7 +551,10 @@
             "description": "COMPLETED out of COMPLETED, FAILED, TIMED_OUT and MAX_STEPS_REACHED, from 0 to 1. Null if there are none",
             "example": 0.8571,
             "format": "double",
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "to": {
             "description": "Last UTC day, included",
@@ -462,6 +579,25 @@
             "type": "integer"
           }
         },
+        "required": [
+          "approvals",
+          "averageDurationMs",
+          "averageSteps",
+          "awaitingApprovalNow",
+          "completionTokens",
+          "dataAvailableFrom",
+          "from",
+          "p95DurationMs",
+          "promptTokens",
+          "runs",
+          "runsByStatus",
+          "runsWithMeasuredDuration",
+          "successRate",
+          "to",
+          "toolCalls",
+          "toolDenied",
+          "toolErrors"
+        ],
         "type": "object"
       },
       "ApiError": {
@@ -473,6 +609,10 @@
             "type": "string"
           }
         },
+        "required": [
+          "field",
+          "message"
+        ],
         "type": "object"
       },
       "ApiResponseAgentResponse": {
@@ -511,6 +651,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseAgentRunResponse": {
@@ -549,6 +695,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseAnalyticsSummaryResponse": {
@@ -587,6 +739,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseApprovalResponse": {
@@ -625,6 +783,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseListAgentAnalyticsResponse": {
@@ -666,6 +830,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseListAgentResponse": {
@@ -707,6 +877,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseListAgentRunResponse": {
@@ -748,6 +924,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseListApprovalResponse": {
@@ -789,6 +971,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseListDailyAnalyticsResponse": {
@@ -830,6 +1018,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseListMcpServerResponse": {
@@ -871,6 +1065,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseListMcpToolResponse": {
@@ -912,6 +1112,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseListToolAnalyticsResponse": {
@@ -953,6 +1159,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseMcpServerResponse": {
@@ -991,6 +1203,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseMcpToolResponse": {
@@ -1029,6 +1247,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApiResponseRetentionPreviewResponse": {
@@ -1067,6 +1291,12 @@
             "type": "string"
           }
         },
+        "required": [
+          "data",
+          "message",
+          "status",
+          "timestamp"
+        ],
         "type": "object"
       },
       "ApprovalDecisionRequest": {
@@ -1099,6 +1329,7 @@
             "type": "integer"
           },
           "agentName": {
+            "description": "Also of a deleted agent. Not part of runs and of the answer to a decision",
             "example": "Mail agent",
             "type": "string"
           },
@@ -1107,7 +1338,10 @@
             "example": {
               "to": "test@example.com"
             },
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "argumentsNote": {
             "description": "Why there are no arguments",
@@ -1119,20 +1353,32 @@
           },
           "decidedAt": {
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "decidedBy": {
             "description": "admin, or system if the hub decided",
             "example": "admin",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "decisionReason": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "executedAt": {
             "description": "When the approved call was started",
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "expiresAt": {
             "format": "date-time",
@@ -1174,7 +1420,10 @@
           "toolId": {
             "example": 10,
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "toolName": {
             "example": "mail.send_email",
@@ -1185,6 +1434,23 @@
             "type": "string"
           }
         },
+        "required": [
+          "agentId",
+          "arguments",
+          "argumentsRedacted",
+          "decidedAt",
+          "decidedBy",
+          "decisionReason",
+          "executedAt",
+          "expiresAt",
+          "id",
+          "requestedAt",
+          "runId",
+          "serverSlug",
+          "status",
+          "toolId",
+          "toolName"
+        ],
         "type": "object"
       },
       "ApprovalSummary": {
@@ -1220,12 +1486,18 @@
             "description": "Until an admin approved or denied. Null if there is none",
             "example": 48000,
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "p95WaitMs": {
             "example": 410000,
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "pending": {
             "example": 1,
@@ -1238,6 +1510,17 @@
             "type": "integer"
           }
         },
+        "required": [
+          "approved",
+          "cancelled",
+          "denied",
+          "deniedByHub",
+          "expired",
+          "medianWaitMs",
+          "p95WaitMs",
+          "pending",
+          "requested"
+        ],
         "type": "object"
       },
       "CreateMcpServerRequest": {
@@ -1352,13 +1635,26 @@
             "type": "integer"
           }
         },
+        "required": [
+          "approvalsRequested",
+          "completed",
+          "completionTokens",
+          "date",
+          "failed",
+          "promptTokens",
+          "runs",
+          "toolCalls"
+        ],
         "type": "object"
       },
       "McpServerResponse": {
         "properties": {
           "authHeaderName": {
             "example": "Authorization",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "authSecretSet": {
             "description": "Whether a secret is stored",
@@ -1389,11 +1685,17 @@
           },
           "lastCheckedAt": {
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "lastError": {
             "description": "Why the last check failed or was incomplete, otherwise null",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "name": {
             "example": "Weather tools",
@@ -1446,13 +1748,34 @@
             "type": "string"
           }
         },
+        "required": [
+          "authHeaderName",
+          "authSecretSet",
+          "baseUrl",
+          "createdOn",
+          "discoveryComplete",
+          "endpointPath",
+          "id",
+          "lastCheckedAt",
+          "lastError",
+          "name",
+          "protocol",
+          "slug",
+          "status",
+          "toolCount",
+          "transport",
+          "updatedOn"
+        ],
         "type": "object"
       },
       "McpToolResponse": {
         "properties": {
           "description": {
             "example": "Returns the forecast for a city",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "descriptionTruncated": {
             "example": false,
@@ -1504,9 +1827,24 @@
           },
           "title": {
             "example": "Get forecast",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
+        "required": [
+          "description",
+          "descriptionTruncated",
+          "discoveredAt",
+          "id",
+          "inputSchema",
+          "name",
+          "qualifiedName",
+          "riskLevel",
+          "serverId",
+          "title"
+        ],
         "type": "object"
       },
       "PageMetadata": {
@@ -1528,6 +1866,12 @@
             "type": "integer"
           }
         },
+        "required": [
+          "currentPage",
+          "pageSize",
+          "totalItems",
+          "totalPages"
+        ],
         "type": "object"
       },
       "RetentionPreviewResponse": {
@@ -1541,9 +1885,13 @@
             "description": "Runs that finished before this are deleted, UTC",
             "example": "2026-01-15T00:00:00Z",
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "enabled": {
+            "description": "Whether retention is switched on, whatever days were requested",
             "example": true,
             "type": "boolean"
           },
@@ -1551,10 +1899,13 @@
             "description": "Start of the oldest run there is now, of any status. Null if there are no runs",
             "example": "2025-11-02T08:15:00Z",
             "format": "date-time",
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "runsDays": {
-            "description": "0 keeps all runs",
+            "description": "The requested days, otherwise the configured ones. 0 keeps all runs",
             "example": 90,
             "format": "int32",
             "type": "integer"
@@ -1571,6 +1922,15 @@
             "type": "integer"
           }
         },
+        "required": [
+          "approvalsToDelete",
+          "cutoff",
+          "enabled",
+          "oldestRunStartedAt",
+          "runsDays",
+          "runsToDelete",
+          "stepsToDelete"
+        ],
         "type": "object"
       },
       "ToolAnalyticsResponse": {
@@ -1579,7 +1939,10 @@
             "description": "Of the executed calls. Null if there are none",
             "example": 120,
             "format": "int64",
-            "type": "integer"
+            "type": [
+              "integer",
+              "null"
+            ]
           },
           "calls": {
             "example": 8,
@@ -1596,7 +1959,10 @@
             "description": "Errors out of the executed calls, from 0 to 1. Null if there are none",
             "example": 0.1667,
             "format": "double",
-            "type": "number"
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "errors": {
             "example": 1,
@@ -1615,6 +1981,15 @@
             "type": "string"
           }
         },
+        "required": [
+          "averageDurationMs",
+          "calls",
+          "denied",
+          "errorRate",
+          "errors",
+          "neededApproval",
+          "tool"
+        ],
         "type": "object"
       },
       "ToolRiskRequest": {
@@ -2027,6 +2402,7 @@
                     "value": {
                       "data": {
                         "agentId": 1,
+                        "agentName": "Assistant",
                         "completionTokens": 54,
                         "errorCode": null,
                         "finalAnswer": "17 plus 25 is 42.",
@@ -2038,6 +2414,7 @@
                         "status": "COMPLETED",
                         "steps": [
                           {
+                            "approvalId": null,
                             "durationMs": 640,
                             "outcome": "SUCCESS",
                             "seq": 1,
@@ -2046,6 +2423,7 @@
                             "type": "MODEL_CALL"
                           },
                           {
+                            "approvalId": null,
                             "durationMs": 35,
                             "outcome": "SUCCESS",
                             "seq": 2,
@@ -2054,6 +2432,7 @@
                             "type": "TOOL_CALL"
                           },
                           {
+                            "approvalId": null,
                             "durationMs": 410,
                             "outcome": "SUCCESS",
                             "seq": 3,
@@ -2073,6 +2452,7 @@
                     "value": {
                       "data": {
                         "agentId": 1,
+                        "agentName": "Assistant",
                         "approvals": [
                           {
                             "agentId": 1,
@@ -2106,6 +2486,7 @@
                         "status": "AWAITING_APPROVAL",
                         "steps": [
                           {
+                            "approvalId": null,
                             "durationMs": 640,
                             "outcome": "SUCCESS",
                             "recordedAt": "2026-01-15T10:15:31Z",
@@ -2115,6 +2496,7 @@
                             "type": "MODEL_CALL"
                           },
                           {
+                            "approvalId": 7,
                             "durationMs": 0,
                             "outcome": "PENDING",
                             "recordedAt": "2026-01-15T10:15:31Z",
@@ -2580,7 +2962,7 @@
     },
     "/api/v1/approvals": {
       "get": {
-        "description": "Newest first.",
+        "description": "Newest first, unless sort says otherwise. To see what is urgent, use status=PENDING with sort=expiresAt: without the status, the approvals that expired long ago come first.",
         "operationId": "list_4",
         "parameters": [
           {
@@ -2605,6 +2987,20 @@
             "schema": {
               "format": "int64",
               "type": "integer"
+            }
+          },
+          {
+            "description": "requestedAt is newest first, expiresAt is the earliest expiry first. Without it, newest first",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "requestedAt",
+                "expiresAt"
+              ],
+              "pattern": "requestedAt|expiresAt",
+              "type": "string"
             }
           },
           {
@@ -2735,6 +3131,40 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseApprovalResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": {
+                    "agentId": 1,
+                    "arguments": "{\"to\":\"test@example.com\",\"body\":\"5\"}",
+                    "argumentsRedacted": false,
+                    "decidedAt": "2026-01-15T10:16:20Z",
+                    "decidedBy": "admin",
+                    "decisionReason": "Recipient and text checked",
+                    "executedAt": null,
+                    "expiresAt": "2026-01-15T10:45:31Z",
+                    "id": 7,
+                    "requestedAt": "2026-01-15T10:15:31Z",
+                    "runId": 100,
+                    "serverSlug": "mail",
+                    "status": "APPROVED",
+                    "toolId": 11,
+                    "toolName": "mail.send_email"
+                  },
+                  "message": "Decision saved",
+                  "status": "success",
+                  "timestamp": "2026-01-15T10:16:20Z"
+                }
+              }
+            },
+            "description": "The decision is saved"
+          },
           "409": {
             "content": {
               "application/json": {
@@ -3080,8 +3510,23 @@
     },
     "/api/v1/retention/preview": {
       "get": {
-        "description": "Deletes nothing. Counts everything that is due; a sweep that runs out of time deletes less and the next one goes on.",
+        "description": "Deletes nothing. Counts everything that is due; a sweep that runs out of time deletes less and the next one goes on. With days, it counts for that setting instead of the configured one, even if retention is off.",
         "operationId": "preview",
+        "parameters": [
+          {
+            "description": "Days that finished runs would be kept. Leave out for the configured setting",
+            "example": 90,
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "maximum": 3650,
+              "minimum": 7,
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -3116,6 +3561,138 @@
         ]
       }
     },
+    "/api/v1/runs": {
+      "get": {
+        "description": "Newest first, without steps. Also contains the runs of deleted agents. from and to are the UTC days on which the runs started, both included. Give both or neither.",
+        "operationId": "search",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "RUNNING",
+                "AWAITING_APPROVAL",
+                "COMPLETED",
+                "FAILED",
+                "TIMED_OUT",
+                "MAX_STEPS_REACHED",
+                "CANCELLED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "agentId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListAgentRunResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "agentId": 2,
+                      "agentName": "Mail agent",
+                      "completionTokens": 0,
+                      "errorCode": "E024",
+                      "finalAnswer": null,
+                      "finishedAt": "2026-01-15T10:20:01Z",
+                      "id": 101,
+                      "inputMessage": "Mail the result to test@example.com",
+                      "promptTokens": 0,
+                      "startedAt": "2026-01-15T10:20:00Z",
+                      "status": "FAILED"
+                    },
+                    {
+                      "agentId": 1,
+                      "agentName": "Calculator",
+                      "completionTokens": 54,
+                      "errorCode": null,
+                      "finalAnswer": "17 plus 25 is 42.",
+                      "finishedAt": "2026-01-15T10:15:32Z",
+                      "id": 100,
+                      "inputMessage": "What is 17 plus 25?",
+                      "promptTokens": 310,
+                      "startedAt": "2026-01-15T10:15:30Z",
+                      "status": "COMPLETED"
+                    }
+                  ],
+                  "message": "Runs retrieved",
+                  "metadata": {
+                    "currentPage": 0,
+                    "pageSize": 20,
+                    "totalItems": 2,
+                    "totalPages": 1
+                  },
+                  "status": "success",
+                  "timestamp": "2026-01-15T10:21:00Z"
+                }
+              }
+            },
+            "description": "Found"
+          }
+        },
+        "summary": "List the runs of all agents",
+        "tags": [
+          "Agent runs"
+        ]
+      }
+    },
     "/api/v1/runs/{runId}": {
       "get": {
         "operationId": "get_2",
@@ -3142,6 +3719,7 @@
                 "example": {
                   "data": {
                     "agentId": 1,
+                    "agentName": "Assistant",
                     "completionTokens": 54,
                     "errorCode": null,
                     "finalAnswer": "17 plus 25 is 42.",
@@ -3153,6 +3731,7 @@
                     "status": "COMPLETED",
                     "steps": [
                       {
+                        "approvalId": null,
                         "durationMs": 640,
                         "outcome": "SUCCESS",
                         "seq": 1,
@@ -3161,6 +3740,7 @@
                         "type": "MODEL_CALL"
                       },
                       {
+                        "approvalId": null,
                         "arguments": "{\"a\":17,\"b\":25}",
                         "durationMs": 35,
                         "outcome": "SUCCESS",
@@ -3171,6 +3751,7 @@
                         "type": "TOOL_CALL"
                       },
                       {
+                        "approvalId": null,
                         "durationMs": 410,
                         "outcome": "SUCCESS",
                         "result": "17 plus 25 is 42.",

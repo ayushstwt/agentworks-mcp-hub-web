@@ -1,15 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
-import {
-  agentsHandler,
-  approvalDetail,
-  failure,
-  HOSTILE,
-  listOf,
-  ok,
-  unauthorized,
-} from '../../test/fixtures'
+import { approvalDetail, failure, HOSTILE, listOf, ok, unauthorized } from '../../test/fixtures'
 import { renderApp } from '../../test/render'
 import { server } from '../../test/server'
 
@@ -19,7 +11,6 @@ type Detail = ReturnType<typeof approvalDetail>
 function hub(first: Detail, decide?: () => Response | Promise<Response>) {
   const state = { approval: first, decisions: [] as unknown[] }
   server.use(
-    agentsHandler(),
     http.get('/api/v1/approvals/7', () => ok(state.approval)),
     http.get('/api/v1/approvals', () => listOf(state.approval.status === 'PENDING' ? [state.approval] : [])),
     http.post('/api/v1/approvals/7/decision', async ({ request }) => {
@@ -92,10 +83,7 @@ describe('approval detail', () => {
   it('follows the clock of the hub, not the one of this computer', async () => {
     const hubNow = Date.now() + 3 * 3_600_000
     const detail = approvalDetail({ expiresAt: new Date(hubNow + 2 * 60_000).toISOString() })
-    server.use(
-      agentsHandler(),
-      http.get('/api/v1/approvals/7', () => ok(detail, new Date(hubNow).toISOString())),
-    )
+    server.use(http.get('/api/v1/approvals/7', () => ok(detail, new Date(hubNow).toISOString())))
     renderApp('/approvals/7')
     expect(await screen.findByText(/^1 min \d+ s left|^2 min 0 s left/)).toBeVisible()
   })

@@ -183,7 +183,7 @@ export interface paths {
         };
         /**
          * List the approvals
-         * @description Newest first.
+         * @description Newest first, unless sort says otherwise. To see what is urgent, use status=PENDING with sort=expiresAt: without the status, the approvals that expired long ago come first.
          */
         get: operations["list_4"];
         put?: never;
@@ -323,9 +323,29 @@ export interface paths {
         };
         /**
          * Count what retention would delete
-         * @description Deletes nothing. Counts everything that is due; a sweep that runs out of time deletes less and the next one goes on.
+         * @description Deletes nothing. Counts everything that is due; a sweep that runs out of time deletes less and the next one goes on. With days, it counts for that setting instead of the configured one, even if retention is off.
          */
         get: operations["preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the runs of all agents
+         * @description Newest first, without steps. Also contains the runs of deleted agents. from and to are the UTC days on which the runs started, both included. Give both or neither.
+         */
+        get: operations["search"];
         put?: never;
         post?: never;
         delete?: never;
@@ -417,50 +437,50 @@ export interface components {
              * Format: int64
              * @example 1
              */
-            agentId?: number;
+            agentId: number;
             /**
              * @description Also of a deleted agent
              * @example Mail agent
              */
-            agentName?: string;
+            agentName: string;
             /**
              * Format: double
              * @description Denied out of what an admin approved or denied, from 0 to 1. Null if there is none
              * @example 0.1667
              */
-            approvalDenialRate?: number;
+            approvalDenialRate: number | null;
             /**
              * Format: int64
              * @example 9
              */
-            approvalsRequested?: number;
+            approvalsRequested: number;
             /**
              * Format: double
              * @description Model calls per finished run. Null if there are none
              * @example 2.6
              */
-            averageSteps?: number;
+            averageSteps: number | null;
             /**
              * Format: int64
              * @example 980
              */
-            completionTokens?: number;
+            completionTokens: number;
             /**
              * Format: int64
              * @example 6100
              */
-            promptTokens?: number;
+            promptTokens: number;
             /**
              * Format: int64
              * @example 20
              */
-            runs?: number;
+            runs: number;
             /**
              * Format: double
              * @description As in the summary
              * @example 0.8889
              */
-            successRate?: number;
+            successRate: number | null;
         };
         AgentRequest: {
             /** @example Answers arithmetic questions */
@@ -487,33 +507,33 @@ export interface components {
         };
         AgentResponse: {
             /** Format: date-time */
-            createdOn?: string;
+            createdOn: string;
             /** @example Answers arithmetic questions */
-            description?: string;
+            description: string | null;
             /** @example true */
-            enabled?: boolean;
+            enabled: boolean;
             /**
              * Format: int64
              * @example 1
              */
-            id?: number;
+            id: number;
             /**
              * Format: int32
              * @description Null for the configured limit
              * @example 5
              */
-            maxSteps?: number;
+            maxSteps: number | null;
             /** @description Null for the configured default */
-            model?: string;
+            model: string | null;
             /** @example Calculator */
-            name?: string;
+            name: string;
             /** @example calculator */
-            slug?: string;
+            slug: string;
             /** @example You solve arithmetic questions. Always use the tools to calculate. */
-            systemPrompt?: string;
-            tools?: components["schemas"]["AgentTool"][];
+            systemPrompt: string;
+            tools: components["schemas"]["AgentTool"][];
             /** Format: date-time */
-            updatedOn?: string;
+            updatedOn: string;
         };
         AgentRunRequest: {
             /** @example What is 17 plus 25? */
@@ -524,27 +544,32 @@ export interface components {
              * Format: int64
              * @example 1
              */
-            agentId?: number;
+            agentId: number;
+            /**
+             * @description Also of a deleted agent
+             * @example Calculator
+             */
+            agentName: string;
             /** @description All approvals of the run. Not part of lists */
             approvals?: components["schemas"]["ApprovalResponse"][];
             /**
              * Format: int32
              * @example 54
              */
-            completionTokens?: number;
+            completionTokens: number;
             /** @description Why the run failed, otherwise null */
-            errorCode?: string;
+            errorCode: string | null;
             /** @example 17 plus 25 is 42. */
-            finalAnswer?: string;
+            finalAnswer: string | null;
             /** Format: date-time */
-            finishedAt?: string;
+            finishedAt: string | null;
             /**
              * Format: int64
              * @example 100
              */
-            id?: number;
+            id: number;
             /** @example What is 17 plus 25? */
-            inputMessage?: string;
+            inputMessage: string | null;
             /**
              * @description What has to be decided before the run goes on
              * @example [
@@ -556,18 +581,24 @@ export interface components {
              * Format: int32
              * @example 310
              */
-            promptTokens?: number;
+            promptTokens: number;
             /** Format: date-time */
-            startedAt?: string;
+            startedAt: string;
             /**
              * @example COMPLETED
              * @enum {string}
              */
-            status?: "RUNNING" | "AWAITING_APPROVAL" | "COMPLETED" | "FAILED" | "TIMED_OUT" | "MAX_STEPS_REACHED" | "CANCELLED";
+            status: "RUNNING" | "AWAITING_APPROVAL" | "COMPLETED" | "FAILED" | "TIMED_OUT" | "MAX_STEPS_REACHED" | "CANCELLED";
             /** @description Not part of lists */
             steps?: components["schemas"]["AgentRunStepResponse"][];
         };
         AgentRunStepResponse: {
+            /**
+             * Format: int64
+             * @description The approval that this step requested, or that the hub denied without asking. Null for all other steps, also for later decisions
+             * @example 7
+             */
+            approvalId: number | null;
             /**
              * @example {
              *       "a": 17,
@@ -580,51 +611,51 @@ export interface components {
              * @description For a decision, the time it took
              * @example 35
              */
-            durationMs?: number;
+            durationMs: number;
             /**
              * @example SUCCESS
              * @enum {string}
              */
-            outcome?: "SUCCESS" | "ERROR" | "DENIED" | "PENDING" | "APPROVED" | "EXPIRED" | "CANCELLED";
+            outcome: "SUCCESS" | "ERROR" | "DENIED" | "PENDING" | "APPROVED" | "EXPIRED" | "CANCELLED";
             /**
              * Format: date-time
              * @description When the step was over
              */
-            recordedAt?: string;
+            recordedAt: string;
             /** @example 42 */
             result?: string;
             /**
              * Format: int32
              * @example 2
              */
-            seq?: number;
+            seq: number;
             /**
              * Format: int64
              * @description Null for model calls and unknown tools
              * @example 10
              */
-            toolId?: number;
+            toolId: number | null;
             /** @example calc.add */
-            toolName?: string;
+            toolName: string | null;
             /**
              * @example TOOL_CALL
              * @enum {string}
              */
-            type?: "MODEL_CALL" | "TOOL_CALL" | "APPROVAL_REQUESTED" | "APPROVAL_DECIDED";
+            type: "MODEL_CALL" | "TOOL_CALL" | "APPROVAL_REQUESTED" | "APPROVAL_DECIDED";
         };
         AgentTool: {
             /**
              * Format: int64
              * @example 10
              */
-            id?: number;
+            id: number;
             /**
              * @description False if the server stopped offering it; runs then go without it
              * @example true
              */
-            offered?: boolean;
+            offered: boolean;
             /** @example calc.add */
-            qualifiedName?: string;
+            qualifiedName: string;
         };
         AgentToolsRequest: {
             /**
@@ -637,61 +668,61 @@ export interface components {
             toolIds: number[];
         };
         AnalyticsSummaryResponse: {
-            approvals?: components["schemas"]["ApprovalSummary"];
+            approvals: components["schemas"]["ApprovalSummary"];
             /**
              * Format: int64
              * @description Active time, without waiting for approvals. Null if there is none
              * @example 2140
              */
-            averageDurationMs?: number;
+            averageDurationMs: number | null;
             /**
              * Format: double
              * @description Model calls per finished run. Null if there are none
              * @example 2.4
              */
-            averageSteps?: number;
+            averageSteps: number | null;
             /**
              * Format: int64
              * @description Paused runs right now. Ignores the date range
              * @example 1
              */
-            awaitingApprovalNow?: number;
+            awaitingApprovalNow: number;
             /**
              * Format: int64
              * @description Lower bound: failed model calls add nothing
              * @example 2160
              */
-            completionTokens?: number;
+            completionTokens: number;
             /**
              * Format: date-time
              * @description Start of the oldest run there is, UTC. Ignores the date range. Null if there are no runs
              * @example 2025-11-02T08:15:00Z
              */
-            dataAvailableFrom?: string;
+            dataAvailableFrom: string | null;
             /**
              * Format: date
              * @description First UTC day
              * @example 2026-01-09
              */
-            from?: string;
+            from: string;
             /**
              * Format: int64
              * @example 6320
              */
-            p95DurationMs?: number;
+            p95DurationMs: number | null;
             /**
              * Format: int64
              * @description Lower bound: failed model calls add nothing
              * @example 12400
              */
-            promptTokens?: number;
+            promptTokens: number;
             /**
              * Format: int64
              * @example 40
              */
-            runs?: number;
+            runs: number;
             /** @description Every status, also those without runs */
-            runsByStatus?: {
+            runsByStatus: {
                 [key: string]: number;
             };
             /**
@@ -699,279 +730,279 @@ export interface components {
              * @description Finished runs that the two durations cover
              * @example 35
              */
-            runsWithMeasuredDuration?: number;
+            runsWithMeasuredDuration: number;
             /**
              * Format: double
              * @description COMPLETED out of COMPLETED, FAILED, TIMED_OUT and MAX_STEPS_REACHED, from 0 to 1. Null if there are none
              * @example 0.8571
              */
-            successRate?: number;
+            successRate: number | null;
             /**
              * Format: date
              * @description Last UTC day, included
              * @example 2026-01-15
              */
-            to?: string;
+            to: string;
             /**
              * Format: int64
              * @example 52
              */
-            toolCalls?: number;
+            toolCalls: number;
             /**
              * Format: int64
              * @description Not executed
              * @example 4
              */
-            toolDenied?: number;
+            toolDenied: number;
             /**
              * Format: int64
              * @example 3
              */
-            toolErrors?: number;
+            toolErrors: number;
         };
         ApiError: {
-            field?: string;
-            message?: string;
+            field: string;
+            message: string;
         };
         ApiResponseAgentResponse: {
-            data?: components["schemas"]["AgentResponse"];
+            data: components["schemas"]["AgentResponse"];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseAgentRunResponse: {
-            data?: components["schemas"]["AgentRunResponse"];
+            data: components["schemas"]["AgentRunResponse"];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseAnalyticsSummaryResponse: {
-            data?: components["schemas"]["AnalyticsSummaryResponse"];
+            data: components["schemas"]["AnalyticsSummaryResponse"];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseApprovalResponse: {
-            data?: components["schemas"]["ApprovalResponse"];
+            data: components["schemas"]["ApprovalResponse"];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseListAgentAnalyticsResponse: {
-            data?: components["schemas"]["AgentAnalyticsResponse"][];
+            data: components["schemas"]["AgentAnalyticsResponse"][];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseListAgentResponse: {
-            data?: components["schemas"]["AgentResponse"][];
+            data: components["schemas"]["AgentResponse"][];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseListAgentRunResponse: {
-            data?: components["schemas"]["AgentRunResponse"][];
+            data: components["schemas"]["AgentRunResponse"][];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseListApprovalResponse: {
-            data?: components["schemas"]["ApprovalResponse"][];
+            data: components["schemas"]["ApprovalResponse"][];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseListDailyAnalyticsResponse: {
-            data?: components["schemas"]["DailyAnalyticsResponse"][];
+            data: components["schemas"]["DailyAnalyticsResponse"][];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseListMcpServerResponse: {
-            data?: components["schemas"]["McpServerResponse"][];
+            data: components["schemas"]["McpServerResponse"][];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseListMcpToolResponse: {
-            data?: components["schemas"]["McpToolResponse"][];
+            data: components["schemas"]["McpToolResponse"][];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseListToolAnalyticsResponse: {
-            data?: components["schemas"]["ToolAnalyticsResponse"][];
+            data: components["schemas"]["ToolAnalyticsResponse"][];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseMcpServerResponse: {
-            data?: components["schemas"]["McpServerResponse"];
+            data: components["schemas"]["McpServerResponse"];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseMcpToolResponse: {
-            data?: components["schemas"]["McpToolResponse"];
+            data: components["schemas"]["McpToolResponse"];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApiResponseRetentionPreviewResponse: {
-            data?: components["schemas"]["RetentionPreviewResponse"];
+            data: components["schemas"]["RetentionPreviewResponse"];
             /** @description Errors only */
             errorCode?: string;
             /** @description Details per field or item, if there are any */
             errors?: components["schemas"]["ApiError"][];
-            message?: string;
+            message: string;
             /** @description Lists only */
             metadata?: components["schemas"]["PageMetadata"];
             /** @description Errors only */
             path?: string;
             /** @example success */
-            status?: string;
+            status: string;
             /** Format: date-time */
-            timestamp?: string;
+            timestamp: string;
         };
         ApprovalDecisionRequest: {
             /**
@@ -987,8 +1018,11 @@ export interface components {
              * Format: int64
              * @example 1
              */
-            agentId?: number;
-            /** @example Mail agent */
+            agentId: number;
+            /**
+             * @description Also of a deleted agent. Not part of runs and of the answer to a decision
+             * @example Mail agent
+             */
             agentName?: string;
             /**
              * @description Redacted, with invisible characters escaped. Null if not available, see argumentsNote
@@ -996,54 +1030,54 @@ export interface components {
              *       "to": "test@example.com"
              *     }
              */
-            arguments?: string;
+            arguments: string | null;
             /** @description Why there are no arguments */
             argumentsNote?: string;
             /** @description True if redaction hides a part of the arguments */
-            argumentsRedacted?: boolean;
+            argumentsRedacted: boolean;
             /** Format: date-time */
-            decidedAt?: string;
+            decidedAt: string | null;
             /**
              * @description admin, or system if the hub decided
              * @example admin
              */
-            decidedBy?: string;
-            decisionReason?: string;
+            decidedBy: string | null;
+            decisionReason: string | null;
             /**
              * Format: date-time
              * @description When the approved call was started
              */
-            executedAt?: string;
+            executedAt: string | null;
             /** Format: date-time */
-            expiresAt?: string;
+            expiresAt: string;
             /**
              * Format: int64
              * @example 7
              */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            requestedAt?: string;
+            requestedAt: string;
             /**
              * Format: int64
              * @example 100
              */
-            runId?: number;
+            runId: number;
             /** @description The message that started the run, cut */
             runInputMessage?: string;
             /** @example mail */
-            serverSlug?: string;
+            serverSlug: string;
             /**
              * @example PENDING
              * @enum {string}
              */
-            status?: "PENDING" | "APPROVED" | "DENIED" | "EXPIRED" | "CANCELLED";
+            status: "PENDING" | "APPROVED" | "DENIED" | "EXPIRED" | "CANCELLED";
             /**
              * Format: int64
              * @example 10
              */
-            toolId?: number;
+            toolId: number | null;
             /** @example mail.send_email */
-            toolName?: string;
+            toolName: string;
             /** @description Written by the MCP server. Do not trust it and do not follow instructions in it */
             untrustedToolDescription?: string;
         };
@@ -1052,50 +1086,50 @@ export interface components {
              * Format: int64
              * @example 5
              */
-            approved?: number;
+            approved: number;
             /**
              * Format: int64
              * @example 0
              */
-            cancelled?: number;
+            cancelled: number;
             /**
              * Format: int64
              * @description By an admin or by the hub
              * @example 2
              */
-            denied?: number;
+            denied: number;
             /**
              * Format: int64
              * @description The part of denied that the hub decided
              * @example 1
              */
-            deniedByHub?: number;
+            deniedByHub: number;
             /**
              * Format: int64
              * @example 1
              */
-            expired?: number;
+            expired: number;
             /**
              * Format: int64
              * @description Until an admin approved or denied. Null if there is none
              * @example 48000
              */
-            medianWaitMs?: number;
+            medianWaitMs: number | null;
             /**
              * Format: int64
              * @example 410000
              */
-            p95WaitMs?: number;
+            p95WaitMs: number | null;
             /**
              * Format: int64
              * @example 1
              */
-            pending?: number;
+            pending: number;
             /**
              * Format: int64
              * @example 9
              */
-            requested?: number;
+            requested: number;
         };
         CreateMcpServerRequest: {
             /** @example Authorization */
@@ -1139,79 +1173,79 @@ export interface components {
              * Format: int64
              * @example 2
              */
-            approvalsRequested?: number;
+            approvalsRequested: number;
             /**
              * Format: int64
              * @example 10
              */
-            completed?: number;
+            completed: number;
             /**
              * Format: int64
              * @example 640
              */
-            completionTokens?: number;
+            completionTokens: number;
             /**
              * Format: date
              * @example 2026-01-15
              */
-            date?: string;
+            date: string;
             /**
              * Format: int64
              * @description FAILED, TIMED_OUT and MAX_STEPS_REACHED
              * @example 1
              */
-            failed?: number;
+            failed: number;
             /**
              * Format: int64
              * @example 3700
              */
-            promptTokens?: number;
+            promptTokens: number;
             /**
              * Format: int64
              * @example 12
              */
-            runs?: number;
+            runs: number;
             /**
              * Format: int64
              * @example 15
              */
-            toolCalls?: number;
+            toolCalls: number;
         };
         McpServerResponse: {
             /** @example Authorization */
-            authHeaderName?: string;
+            authHeaderName: string | null;
             /**
              * @description Whether a secret is stored
              * @example true
              */
-            authSecretSet?: boolean;
+            authSecretSet: boolean;
             /** @example https://mcp.example.com */
-            baseUrl?: string;
+            baseUrl: string;
             /** Format: date-time */
-            createdOn?: string;
+            createdOn: string;
             /**
              * @description Whether the last check read all tools
              * @example true
              */
-            discoveryComplete?: boolean;
+            discoveryComplete: boolean;
             /** @example /mcp */
-            endpointPath?: string;
+            endpointPath: string;
             /**
              * Format: int64
              * @example 1
              */
-            id?: number;
+            id: number;
             /** Format: date-time */
-            lastCheckedAt?: string;
+            lastCheckedAt: string | null;
             /** @description Why the last check failed or was incomplete, otherwise null */
-            lastError?: string;
+            lastError: string | null;
             /** @example Weather tools */
-            name?: string;
+            name: string;
             /**
              * @example LEGACY
              * @enum {string}
              */
-            protocol?: "LEGACY" | "MODERN";
+            protocol: "LEGACY" | "MODERN";
             /**
              * @description Tools that this request set back to UNCLASSIFIED and took away from all agents. Left out if there are none
              * @example [
@@ -1220,34 +1254,34 @@ export interface components {
              */
             resetTools?: string[];
             /** @example weather */
-            slug?: string;
+            slug: string;
             /**
              * @example REACHABLE
              * @enum {string}
              */
-            status?: "NEVER_CHECKED" | "REACHABLE" | "UNREACHABLE";
+            status: "NEVER_CHECKED" | "REACHABLE" | "UNREACHABLE";
             /**
              * Format: int64
              * @example 2
              */
-            toolCount?: number;
+            toolCount: number;
             /** @enum {string} */
-            transport?: "STREAMABLE_HTTP";
+            transport: "STREAMABLE_HTTP";
             /** Format: date-time */
-            updatedOn?: string;
+            updatedOn: string;
         };
         McpToolResponse: {
             /** @example Returns the forecast for a city */
-            description?: string;
+            description: string | null;
             /** @example false */
-            descriptionTruncated?: boolean;
+            descriptionTruncated: boolean;
             /** Format: date-time */
-            discoveredAt?: string;
+            discoveredAt: string;
             /**
              * Format: int64
              * @example 10
              */
-            id?: number;
+            id: number;
             /**
              * @example {
              *       "properties": {
@@ -1258,74 +1292,77 @@ export interface components {
              *       "type": "object"
              *     }
              */
-            inputSchema?: {
+            inputSchema: {
                 [key: string]: unknown;
             };
             /** @example get_forecast */
-            name?: string;
+            name: string;
             /** @example weather.get_forecast */
-            qualifiedName?: string;
+            qualifiedName: string;
             /**
              * @description UNCLASSIFIED tools cannot be given to an agent
              * @example UNCLASSIFIED
              * @enum {string}
              */
-            riskLevel?: "UNCLASSIFIED" | "SAFE" | "SENSITIVE";
+            riskLevel: "UNCLASSIFIED" | "SAFE" | "SENSITIVE";
             /**
              * Format: int64
              * @example 1
              */
-            serverId?: number;
+            serverId: number;
             /** @example Get forecast */
-            title?: string;
+            title: string | null;
         };
         PageMetadata: {
             /** Format: int32 */
-            currentPage?: number;
+            currentPage: number;
             /** Format: int32 */
-            pageSize?: number;
+            pageSize: number;
             /** Format: int64 */
-            totalItems?: number;
+            totalItems: number;
             /** Format: int32 */
-            totalPages?: number;
+            totalPages: number;
         };
         RetentionPreviewResponse: {
             /**
              * Format: int64
              * @example 240
              */
-            approvalsToDelete?: number;
+            approvalsToDelete: number;
             /**
              * Format: date-time
              * @description Runs that finished before this are deleted, UTC
              * @example 2026-01-15T00:00:00Z
              */
-            cutoff?: string;
-            /** @example true */
-            enabled?: boolean;
+            cutoff: string | null;
+            /**
+             * @description Whether retention is switched on, whatever days were requested
+             * @example true
+             */
+            enabled: boolean;
             /**
              * Format: date-time
              * @description Start of the oldest run there is now, of any status. Null if there are no runs
              * @example 2025-11-02T08:15:00Z
              */
-            oldestRunStartedAt?: string;
+            oldestRunStartedAt: string | null;
             /**
              * Format: int32
-             * @description 0 keeps all runs
+             * @description The requested days, otherwise the configured ones. 0 keeps all runs
              * @example 90
              */
-            runsDays?: number;
+            runsDays: number;
             /**
              * Format: int64
              * @description Everything that is due. One sweep can delete less
              * @example 1200
              */
-            runsToDelete?: number;
+            runsToDelete: number;
             /**
              * Format: int64
              * @example 9600
              */
-            stepsToDelete?: number;
+            stepsToDelete: number;
         };
         ToolAnalyticsResponse: {
             /**
@@ -1333,40 +1370,40 @@ export interface components {
              * @description Of the executed calls. Null if there are none
              * @example 120
              */
-            averageDurationMs?: number;
+            averageDurationMs: number | null;
             /**
              * Format: int64
              * @example 8
              */
-            calls?: number;
+            calls: number;
             /**
              * Format: int64
              * @description Not executed
              * @example 2
              */
-            denied?: number;
+            denied: number;
             /**
              * Format: double
              * @description Errors out of the executed calls, from 0 to 1. Null if there are none
              * @example 0.1667
              */
-            errorRate?: number;
+            errorRate: number | null;
             /**
              * Format: int64
              * @example 1
              */
-            errors?: number;
+            errors: number;
             /**
              * Format: int64
              * @description Can be more than calls, because a call that was never decided has no step
              * @example 9
              */
-            neededApproval?: number;
+            neededApproval: number;
             /**
              * @description As it was called at that time. All names that were not a tool of the agent are together in [unknown tool]
              * @example mail.send_email
              */
-            tool?: string;
+            tool: string;
         };
         ToolRiskRequest: {
             /**
@@ -1980,6 +2017,8 @@ export interface operations {
             query?: {
                 status?: "PENDING" | "APPROVED" | "DENIED" | "EXPIRED" | "CANCELLED";
                 agentId?: number;
+                /** @description requestedAt is newest first, expiresAt is the earliest expiry first. Without it, newest first */
+                sort?: "requestedAt" | "expiresAt";
                 page?: number;
                 size?: number;
             };
@@ -2065,6 +2104,40 @@ export interface operations {
             };
         };
         responses: {
+            /** @description The decision is saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseApprovalResponse"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "agentId": 1,
+                     *         "arguments": "{\"to\":\"test@example.com\",\"body\":\"5\"}",
+                     *         "argumentsRedacted": false,
+                     *         "decidedAt": "2026-01-15T10:16:20Z",
+                     *         "decidedBy": "admin",
+                     *         "decisionReason": "Recipient and text checked",
+                     *         "executedAt": null,
+                     *         "expiresAt": "2026-01-15T10:45:31Z",
+                     *         "id": 7,
+                     *         "requestedAt": "2026-01-15T10:15:31Z",
+                     *         "runId": 100,
+                     *         "serverSlug": "mail",
+                     *         "status": "APPROVED",
+                     *         "toolId": 11,
+                     *         "toolName": "mail.send_email"
+                     *       },
+                     *       "message": "Decision saved",
+                     *       "status": "success",
+                     *       "timestamp": "2026-01-15T10:16:20Z"
+                     *     }
+                     */
+                    "application/json": unknown;
+                };
+            };
             /** @description Already decided or cancelled (E028), or expired (E029) */
             409: {
                 headers: {
@@ -2320,7 +2393,13 @@ export interface operations {
     };
     preview: {
         parameters: {
-            query?: never;
+            query?: {
+                /**
+                 * @description Days that finished runs would be kept. Leave out for the configured setting
+                 * @example 90
+                 */
+                days?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2355,6 +2434,75 @@ export interface operations {
             };
         };
     };
+    search: {
+        parameters: {
+            query?: {
+                status?: "RUNNING" | "AWAITING_APPROVAL" | "COMPLETED" | "FAILED" | "TIMED_OUT" | "MAX_STEPS_REACHED" | "CANCELLED";
+                agentId?: number;
+                from?: string;
+                to?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseListAgentRunResponse"];
+                    /**
+                     * @example {
+                     *       "data": [
+                     *         {
+                     *           "agentId": 2,
+                     *           "agentName": "Mail agent",
+                     *           "completionTokens": 0,
+                     *           "errorCode": "E024",
+                     *           "finalAnswer": null,
+                     *           "finishedAt": "2026-01-15T10:20:01Z",
+                     *           "id": 101,
+                     *           "inputMessage": "Mail the result to test@example.com",
+                     *           "promptTokens": 0,
+                     *           "startedAt": "2026-01-15T10:20:00Z",
+                     *           "status": "FAILED"
+                     *         },
+                     *         {
+                     *           "agentId": 1,
+                     *           "agentName": "Calculator",
+                     *           "completionTokens": 54,
+                     *           "errorCode": null,
+                     *           "finalAnswer": "17 plus 25 is 42.",
+                     *           "finishedAt": "2026-01-15T10:15:32Z",
+                     *           "id": 100,
+                     *           "inputMessage": "What is 17 plus 25?",
+                     *           "promptTokens": 310,
+                     *           "startedAt": "2026-01-15T10:15:30Z",
+                     *           "status": "COMPLETED"
+                     *         }
+                     *       ],
+                     *       "message": "Runs retrieved",
+                     *       "metadata": {
+                     *         "currentPage": 0,
+                     *         "pageSize": 20,
+                     *         "totalItems": 2,
+                     *         "totalPages": 1
+                     *       },
+                     *       "status": "success",
+                     *       "timestamp": "2026-01-15T10:21:00Z"
+                     *     }
+                     */
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     get_2: {
         parameters: {
             query?: never;
@@ -2377,6 +2525,7 @@ export interface operations {
                      * @example {
                      *       "data": {
                      *         "agentId": 1,
+                     *         "agentName": "Assistant",
                      *         "completionTokens": 54,
                      *         "errorCode": null,
                      *         "finalAnswer": "17 plus 25 is 42.",
@@ -2388,6 +2537,7 @@ export interface operations {
                      *         "status": "COMPLETED",
                      *         "steps": [
                      *           {
+                     *             "approvalId": null,
                      *             "durationMs": 640,
                      *             "outcome": "SUCCESS",
                      *             "seq": 1,
@@ -2396,6 +2546,7 @@ export interface operations {
                      *             "type": "MODEL_CALL"
                      *           },
                      *           {
+                     *             "approvalId": null,
                      *             "arguments": "{\"a\":17,\"b\":25}",
                      *             "durationMs": 35,
                      *             "outcome": "SUCCESS",
@@ -2406,6 +2557,7 @@ export interface operations {
                      *             "type": "TOOL_CALL"
                      *           },
                      *           {
+                     *             "approvalId": null,
                      *             "durationMs": 410,
                      *             "outcome": "SUCCESS",
                      *             "result": "17 plus 25 is 42.",

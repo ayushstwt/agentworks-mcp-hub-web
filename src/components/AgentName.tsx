@@ -1,9 +1,7 @@
-import { useAgents } from '../api/queries'
+import type { Untrusted } from '../api/types'
 import { UntrustedText } from './UntrustedText'
 
-/** The hub sends only the id in most places. Deleted agents are not in its list any more. */
-export function AgentName({ id }: { id: number }) {
-  const { data } = useAgents()
-  const agent = data?.agents.find((candidate) => candidate.id === id)
-  return agent ? <UntrustedText text={agent.name} /> : <>Agent #{id}</>
+/** The hub also sends the names of deleted agents. An older one may send none. */
+export function AgentName({ id, name }: { id: number; name: Untrusted | null | undefined }) {
+  return name == null ? <>Agent #{id}</> : <UntrustedText text={name} />
 }
