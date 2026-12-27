@@ -1,0 +1,52 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  padding: 0.75rem 1.5rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  font-weight: 700;
+}
+
+.header nav {
+  display: flex;
+  flex: 1;
+  gap: 1rem;
+}
+
+.header nav a {
+  padding: 0.25rem 0;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+.header nav a[aria-current='page'] {
+  font-weight: 600;
+  border-bottom-color: currentcolor;
+}
+
+.main {
+  max-width: 70rem;
+  padding: 1.5rem;
+  margin: 0 auto;
+}
+
+.main:focus {
+  outline: none;
+}
+
+.skip {
+  position: absolute;
+  left: -100rem;
+}
+
+.skip:focus {
+  left: 1rem;
+  z-index: 1;
+  padding: 0.5rem;
+  background: var(--surface);
+}

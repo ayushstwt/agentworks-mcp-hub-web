@@ -1,0 +1,3379 @@
+{
+  "components": {
+    "schemas": {
+      "AgentAnalyticsResponse": {
+        "properties": {
+          "agentId": {
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "agentName": {
+            "description": "Also of a deleted agent",
+            "example": "Mail agent",
+            "type": "string"
+          },
+          "approvalDenialRate": {
+            "description": "Denied out of what an admin approved or denied, from 0 to 1. Null if there is none",
+            "example": 0.1667,
+            "format": "double",
+            "type": "number"
+          },
+          "approvalsRequested": {
+            "example": 9,
+            "format": "int64",
+            "type": "integer"
+          },
+          "averageSteps": {
+            "description": "Model calls per finished run. Null if there are none",
+            "example": 2.6,
+            "format": "double",
+            "type": "number"
+          },
+          "completionTokens": {
+            "example": 980,
+            "format": "int64",
+            "type": "integer"
+          },
+          "promptTokens": {
+            "example": 6100,
+            "format": "int64",
+            "type": "integer"
+          },
+          "runs": {
+            "example": 20,
+            "format": "int64",
+            "type": "integer"
+          },
+          "successRate": {
+            "description": "As in the summary",
+            "example": 0.8889,
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "AgentRequest": {
+        "properties": {
+          "description": {
+            "example": "Answers arithmetic questions",
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Defaults to true for a new agent and stays as it is in an update",
+            "example": true,
+            "type": "boolean"
+          },
+          "maxSteps": {
+            "description": "Model calls per run. Leave out for the configured limit, which is also the highest value",
+            "example": 5,
+            "format": "int32",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "model": {
+            "description": "Model name at the provider. Leave out for the configured default",
+            "maxLength": 200,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "example": "Calculator",
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          },
+          "slug": {
+            "example": "calculator",
+            "minLength": 1,
+            "pattern": "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?",
+            "type": "string"
+          },
+          "systemPrompt": {
+            "example": "You solve arithmetic questions. Always use the tools to calculate.",
+            "maxLength": 8000,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "systemPrompt"
+        ],
+        "type": "object"
+      },
+      "AgentResponse": {
+        "properties": {
+          "createdOn": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "description": {
+            "example": "Answers arithmetic questions",
+            "type": "string"
+          },
+          "enabled": {
+            "example": true,
+            "type": "boolean"
+          },
+          "id": {
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "maxSteps": {
+            "description": "Null for the configured limit",
+            "example": 5,
+            "format": "int32",
+            "type": "integer"
+          },
+          "model": {
+            "description": "Null for the configured default",
+            "type": "string"
+          },
+          "name": {
+            "example": "Calculator",
+            "type": "string"
+          },
+          "slug": {
+            "example": "calculator",
+            "type": "string"
+          },
+          "systemPrompt": {
+            "example": "You solve arithmetic questions. Always use the tools to calculate.",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/AgentTool"
+            },
+            "type": "array"
+          },
+          "updatedOn": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentRunRequest": {
+        "properties": {
+          "message": {
+            "example": "What is 17 plus 25?",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "type": "object"
+      },
+      "AgentRunResponse": {
+        "properties": {
+          "agentId": {
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "approvals": {
+            "description": "All approvals of the run. Not part of lists",
+            "items": {
+              "$ref": "#/components/schemas/ApprovalResponse"
+            },
+            "type": "array"
+          },
+          "completionTokens": {
+            "example": 54,
+            "format": "int32",
+            "type": "integer"
+          },
+          "errorCode": {
+            "description": "Why the run failed, otherwise null",
+            "type": "string"
+          },
+          "finalAnswer": {
+            "example": "17 plus 25 is 42.",
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "example": 100,
+            "format": "int64",
+            "type": "integer"
+          },
+          "inputMessage": {
+            "example": "What is 17 plus 25?",
+            "type": "string"
+          },
+          "pendingApprovalIds": {
+            "description": "What has to be decided before the run goes on",
+            "example": [
+              7
+            ],
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "promptTokens": {
+            "example": 310,
+            "format": "int32",
+            "type": "integer"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "RUNNING",
+              "AWAITING_APPROVAL",
+              "COMPLETED",
+              "FAILED",
+              "TIMED_OUT",
+              "MAX_STEPS_REACHED",
+              "CANCELLED"
+            ],
+            "example": "COMPLETED",
+            "type": "string"
+          },
+          "steps": {
+            "description": "Not part of lists",
+            "items": {
+              "$ref": "#/components/schemas/AgentRunStepResponse"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AgentRunStepResponse": {
+        "properties": {
+          "arguments": {
+            "example": {
+              "a": 17,
+              "b": 25
+            },
+            "type": "string"
+          },
+          "durationMs": {
+            "description": "For a decision, the time it took",
+            "example": 35,
+            "format": "int64",
+            "type": "integer"
+          },
+          "outcome": {
+            "enum": [
+              "SUCCESS",
+              "ERROR",
+              "DENIED",
+              "PENDING",
+              "APPROVED",
+              "EXPIRED",
+              "CANCELLED"
+            ],
+            "example": "SUCCESS",
+            "type": "string"
+          },
+          "recordedAt": {
+            "description": "When the step was over",
+            "format": "date-time",
+            "type": "string"
+          },
+          "result": {
+            "example": "42",
+            "type": "string"
+          },
+          "seq": {
+            "example": 2,
+            "format": "int32",
+            "type": "integer"
+          },
+          "toolId": {
+            "description": "Null for model calls and unknown tools",
+            "example": 10,
+            "format": "int64",
+            "type": "integer"
+          },
+          "toolName": {
+            "example": "calc.add",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "MODEL_CALL",
+              "TOOL_CALL",
+              "APPROVAL_REQUESTED",
+              "APPROVAL_DECIDED"
+            ],
+            "example": "TOOL_CALL",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentTool": {
+        "properties": {
+          "id": {
+            "example": 10,
+            "format": "int64",
+            "type": "integer"
+          },
+          "offered": {
+            "description": "False if the server stopped offering it; runs then go without it",
+            "example": true,
+            "type": "boolean"
+          },
+          "qualifiedName": {
+            "example": "calc.add",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentToolsRequest": {
+        "properties": {
+          "toolIds": {
+            "description": "All tools the agent may use. An empty list removes all",
+            "example": [
+              10,
+              11
+            ],
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "maxItems": 128,
+            "minItems": 0,
+            "type": "array"
+          }
+        },
+        "required": [
+          "toolIds"
+        ],
+        "type": "object"
+      },
+      "AnalyticsSummaryResponse": {
+        "properties": {
+          "approvals": {
+            "$ref": "#/components/schemas/ApprovalSummary"
+          },
+          "averageDurationMs": {
+            "description": "Active time, without waiting for approvals. Null if there is none",
+            "example": 2140,
+            "format": "int64",
+            "type": "integer"
+          },
+          "averageSteps": {
+            "description": "Model calls per finished run. Null if there are none",
+            "example": 2.4,
+            "format": "double",
+            "type": "number"
+          },
+          "awaitingApprovalNow": {
+            "description": "Paused runs right now. Ignores the date range",
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "completionTokens": {
+            "description": "Lower bound: failed model calls add nothing",
+            "example": 2160,
+            "format": "int64",
+            "type": "integer"
+          },
+          "dataAvailableFrom": {
+            "description": "Start of the oldest run there is, UTC. Ignores the date range. Null if there are no runs",
+            "example": "2025-11-02T08:15:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "from": {
+            "description": "First UTC day",
+            "example": "2026-01-09",
+            "format": "date",
+            "type": "string"
+          },
+          "p95DurationMs": {
+            "example": 6320,
+            "format": "int64",
+            "type": "integer"
+          },
+          "promptTokens": {
+            "description": "Lower bound: failed model calls add nothing",
+            "example": 12400,
+            "format": "int64",
+            "type": "integer"
+          },
+          "runs": {
+            "example": 40,
+            "format": "int64",
+            "type": "integer"
+          },
+          "runsByStatus": {
+            "additionalProperties": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "description": "Every status, also those without runs",
+            "type": "object"
+          },
+          "runsWithMeasuredDuration": {
+            "description": "Finished runs that the two durations cover",
+            "example": 35,
+            "format": "int64",
+            "type": "integer"
+          },
+          "successRate": {
+            "description": "COMPLETED out of COMPLETED, FAILED, TIMED_OUT and MAX_STEPS_REACHED, from 0 to 1. Null if there are none",
+            "example": 0.8571,
+            "format": "double",
+            "type": "number"
+          },
+          "to": {
+            "description": "Last UTC day, included",
+            "example": "2026-01-15",
+            "format": "date",
+            "type": "string"
+          },
+          "toolCalls": {
+            "example": 52,
+            "format": "int64",
+            "type": "integer"
+          },
+          "toolDenied": {
+            "description": "Not executed",
+            "example": 4,
+            "format": "int64",
+            "type": "integer"
+          },
+          "toolErrors": {
+            "example": 3,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ApiError": {
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAgentResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgentResponse"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAgentRunResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgentRunResponse"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseAnalyticsSummaryResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AnalyticsSummaryResponse"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseApprovalResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ApprovalResponse"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListAgentAnalyticsResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AgentAnalyticsResponse"
+            },
+            "type": "array"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListAgentResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AgentResponse"
+            },
+            "type": "array"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListAgentRunResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AgentRunResponse"
+            },
+            "type": "array"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListApprovalResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalResponse"
+            },
+            "type": "array"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListDailyAnalyticsResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DailyAnalyticsResponse"
+            },
+            "type": "array"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListMcpServerResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/McpServerResponse"
+            },
+            "type": "array"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListMcpToolResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/McpToolResponse"
+            },
+            "type": "array"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseListToolAnalyticsResponse": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ToolAnalyticsResponse"
+            },
+            "type": "array"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseMcpServerResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/McpServerResponse"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseMcpToolResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/McpToolResponse"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApiResponseRetentionPreviewResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RetentionPreviewResponse"
+          },
+          "errorCode": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "errors": {
+            "description": "Details per field or item, if there are any",
+            "items": {
+              "$ref": "#/components/schemas/ApiError"
+            },
+            "type": "array"
+          },
+          "message": {
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/PageMetadata",
+            "description": "Lists only"
+          },
+          "path": {
+            "description": "Errors only",
+            "type": "string"
+          },
+          "status": {
+            "example": "success",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApprovalDecisionRequest": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "APPROVE",
+              "DENY"
+            ],
+            "example": "APPROVE",
+            "type": "string"
+          },
+          "reason": {
+            "example": "Recipient and text checked",
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "type": "object"
+      },
+      "ApprovalResponse": {
+        "properties": {
+          "agentId": {
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "agentName": {
+            "example": "Mail agent",
+            "type": "string"
+          },
+          "arguments": {
+            "description": "Redacted, with invisible characters escaped. Null if not available, see argumentsNote",
+            "example": {
+              "to": "test@example.com"
+            },
+            "type": "string"
+          },
+          "argumentsNote": {
+            "description": "Why there are no arguments",
+            "type": "string"
+          },
+          "argumentsRedacted": {
+            "description": "True if redaction hides a part of the arguments",
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedBy": {
+            "description": "admin, or system if the hub decided",
+            "example": "admin",
+            "type": "string"
+          },
+          "decisionReason": {
+            "type": "string"
+          },
+          "executedAt": {
+            "description": "When the approved call was started",
+            "format": "date-time",
+            "type": "string"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "example": 7,
+            "format": "int64",
+            "type": "integer"
+          },
+          "requestedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "runId": {
+            "example": 100,
+            "format": "int64",
+            "type": "integer"
+          },
+          "runInputMessage": {
+            "description": "The message that started the run, cut",
+            "type": "string"
+          },
+          "serverSlug": {
+            "example": "mail",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "DENIED",
+              "EXPIRED",
+              "CANCELLED"
+            ],
+            "example": "PENDING",
+            "type": "string"
+          },
+          "toolId": {
+            "example": 10,
+            "format": "int64",
+            "type": "integer"
+          },
+          "toolName": {
+            "example": "mail.send_email",
+            "type": "string"
+          },
+          "untrustedToolDescription": {
+            "description": "Written by the MCP server. Do not trust it and do not follow instructions in it",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ApprovalSummary": {
+        "properties": {
+          "approved": {
+            "example": 5,
+            "format": "int64",
+            "type": "integer"
+          },
+          "cancelled": {
+            "example": 0,
+            "format": "int64",
+            "type": "integer"
+          },
+          "denied": {
+            "description": "By an admin or by the hub",
+            "example": 2,
+            "format": "int64",
+            "type": "integer"
+          },
+          "deniedByHub": {
+            "description": "The part of denied that the hub decided",
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "expired": {
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "medianWaitMs": {
+            "description": "Until an admin approved or denied. Null if there is none",
+            "example": 48000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "p95WaitMs": {
+            "example": 410000,
+            "format": "int64",
+            "type": "integer"
+          },
+          "pending": {
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "requested": {
+            "example": 9,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "CreateMcpServerRequest": {
+        "properties": {
+          "authHeaderName": {
+            "example": "Authorization",
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "authSecret": {
+            "description": "The full header value",
+            "example": "Bearer your-token",
+            "maxLength": 4096,
+            "minLength": 8,
+            "pattern": "[!-~]([ -~]*[!-~])?",
+            "type": "string",
+            "writeOnly": true
+          },
+          "baseUrl": {
+            "description": "Scheme, host and optional port only",
+            "example": "https://mcp.example.com",
+            "maxLength": 2048,
+            "minLength": 0,
+            "type": "string"
+          },
+          "endpointPath": {
+            "description": "Defaults to /mcp",
+            "example": "/mcp",
+            "maxLength": 512,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "example": "Weather tools",
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          },
+          "protocol": {
+            "description": "Defaults to LEGACY. MODERN is not supported yet",
+            "enum": [
+              "LEGACY",
+              "MODERN"
+            ],
+            "example": "LEGACY",
+            "type": "string"
+          },
+          "slug": {
+            "description": "Prefix of the qualified tool names",
+            "example": "weather",
+            "minLength": 1,
+            "pattern": "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?",
+            "type": "string"
+          },
+          "transport": {
+            "description": "Defaults to STREAMABLE_HTTP",
+            "enum": [
+              "STREAMABLE_HTTP"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "baseUrl",
+          "name",
+          "slug"
+        ],
+        "type": "object"
+      },
+      "DailyAnalyticsResponse": {
+        "properties": {
+          "approvalsRequested": {
+            "example": 2,
+            "format": "int64",
+            "type": "integer"
+          },
+          "completed": {
+            "example": 10,
+            "format": "int64",
+            "type": "integer"
+          },
+          "completionTokens": {
+            "example": 640,
+            "format": "int64",
+            "type": "integer"
+          },
+          "date": {
+            "example": "2026-01-15",
+            "format": "date",
+            "type": "string"
+          },
+          "failed": {
+            "description": "FAILED, TIMED_OUT and MAX_STEPS_REACHED",
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "promptTokens": {
+            "example": 3700,
+            "format": "int64",
+            "type": "integer"
+          },
+          "runs": {
+            "example": 12,
+            "format": "int64",
+            "type": "integer"
+          },
+          "toolCalls": {
+            "example": 15,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "McpServerResponse": {
+        "properties": {
+          "authHeaderName": {
+            "example": "Authorization",
+            "type": "string"
+          },
+          "authSecretSet": {
+            "description": "Whether a secret is stored",
+            "example": true,
+            "type": "boolean"
+          },
+          "baseUrl": {
+            "example": "https://mcp.example.com",
+            "type": "string"
+          },
+          "createdOn": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "discoveryComplete": {
+            "description": "Whether the last check read all tools",
+            "example": true,
+            "type": "boolean"
+          },
+          "endpointPath": {
+            "example": "/mcp",
+            "type": "string"
+          },
+          "id": {
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "lastCheckedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastError": {
+            "description": "Why the last check failed or was incomplete, otherwise null",
+            "type": "string"
+          },
+          "name": {
+            "example": "Weather tools",
+            "type": "string"
+          },
+          "protocol": {
+            "enum": [
+              "LEGACY",
+              "MODERN"
+            ],
+            "example": "LEGACY",
+            "type": "string"
+          },
+          "resetTools": {
+            "description": "Tools that this request set back to UNCLASSIFIED and took away from all agents. Left out if there are none",
+            "example": [
+              "weather.get_forecast"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "slug": {
+            "example": "weather",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "NEVER_CHECKED",
+              "REACHABLE",
+              "UNREACHABLE"
+            ],
+            "example": "REACHABLE",
+            "type": "string"
+          },
+          "toolCount": {
+            "example": 2,
+            "format": "int64",
+            "type": "integer"
+          },
+          "transport": {
+            "enum": [
+              "STREAMABLE_HTTP"
+            ],
+            "type": "string"
+          },
+          "updatedOn": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "McpToolResponse": {
+        "properties": {
+          "description": {
+            "example": "Returns the forecast for a city",
+            "type": "string"
+          },
+          "descriptionTruncated": {
+            "example": false,
+            "type": "boolean"
+          },
+          "discoveredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "example": 10,
+            "format": "int64",
+            "type": "integer"
+          },
+          "inputSchema": {
+            "additionalProperties": {},
+            "example": {
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "object"
+          },
+          "name": {
+            "example": "get_forecast",
+            "type": "string"
+          },
+          "qualifiedName": {
+            "example": "weather.get_forecast",
+            "type": "string"
+          },
+          "riskLevel": {
+            "description": "UNCLASSIFIED tools cannot be given to an agent",
+            "enum": [
+              "UNCLASSIFIED",
+              "SAFE",
+              "SENSITIVE"
+            ],
+            "example": "UNCLASSIFIED",
+            "type": "string"
+          },
+          "serverId": {
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "example": "Get forecast",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PageMetadata": {
+        "properties": {
+          "currentPage": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pageSize": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalItems": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalPages": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "RetentionPreviewResponse": {
+        "properties": {
+          "approvalsToDelete": {
+            "example": 240,
+            "format": "int64",
+            "type": "integer"
+          },
+          "cutoff": {
+            "description": "Runs that finished before this are deleted, UTC",
+            "example": "2026-01-15T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "enabled": {
+            "example": true,
+            "type": "boolean"
+          },
+          "oldestRunStartedAt": {
+            "description": "Start of the oldest run there is now, of any status. Null if there are no runs",
+            "example": "2025-11-02T08:15:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "runsDays": {
+            "description": "0 keeps all runs",
+            "example": 90,
+            "format": "int32",
+            "type": "integer"
+          },
+          "runsToDelete": {
+            "description": "Everything that is due. One sweep can delete less",
+            "example": 1200,
+            "format": "int64",
+            "type": "integer"
+          },
+          "stepsToDelete": {
+            "example": 9600,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "ToolAnalyticsResponse": {
+        "properties": {
+          "averageDurationMs": {
+            "description": "Of the executed calls. Null if there are none",
+            "example": 120,
+            "format": "int64",
+            "type": "integer"
+          },
+          "calls": {
+            "example": 8,
+            "format": "int64",
+            "type": "integer"
+          },
+          "denied": {
+            "description": "Not executed",
+            "example": 2,
+            "format": "int64",
+            "type": "integer"
+          },
+          "errorRate": {
+            "description": "Errors out of the executed calls, from 0 to 1. Null if there are none",
+            "example": 0.1667,
+            "format": "double",
+            "type": "number"
+          },
+          "errors": {
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "neededApproval": {
+            "description": "Can be more than calls, because a call that was never decided has no step",
+            "example": 9,
+            "format": "int64",
+            "type": "integer"
+          },
+          "tool": {
+            "description": "As it was called at that time. All names that were not a tool of the agent are together in [unknown tool]",
+            "example": "mail.send_email",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "ToolRiskRequest": {
+        "properties": {
+          "riskLevel": {
+            "enum": [
+              "UNCLASSIFIED",
+              "SAFE",
+              "SENSITIVE"
+            ],
+            "example": "SAFE",
+            "type": "string"
+          }
+        },
+        "required": [
+          "riskLevel"
+        ],
+        "type": "object"
+      },
+      "UpdateMcpServerRequest": {
+        "properties": {
+          "authHeaderName": {
+            "description": "Leave out to remove header and secret",
+            "example": "Authorization",
+            "maxLength": 100,
+            "minLength": 0,
+            "type": "string"
+          },
+          "authSecret": {
+            "description": "The full header value. Leave out to keep the stored one, which is only possible if baseUrl, endpointPath and authHeaderName stay the same",
+            "example": "Bearer your-new-token",
+            "maxLength": 4096,
+            "minLength": 8,
+            "pattern": "[!-~]([ -~]*[!-~])?",
+            "type": "string",
+            "writeOnly": true
+          },
+          "baseUrl": {
+            "description": "Scheme, host and optional port only",
+            "example": "https://mcp.example.com",
+            "maxLength": 2048,
+            "minLength": 0,
+            "type": "string"
+          },
+          "endpointPath": {
+            "description": "Defaults to /mcp",
+            "example": "/mcp",
+            "maxLength": 512,
+            "minLength": 0,
+            "type": "string"
+          },
+          "name": {
+            "example": "Weather tools",
+            "maxLength": 120,
+            "minLength": 0,
+            "type": "string"
+          },
+          "protocol": {
+            "description": "Defaults to LEGACY. MODERN is not supported yet",
+            "enum": [
+              "LEGACY",
+              "MODERN"
+            ],
+            "example": "LEGACY",
+            "type": "string"
+          },
+          "slug": {
+            "description": "Prefix of the qualified tool names",
+            "example": "weather",
+            "minLength": 1,
+            "pattern": "[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?",
+            "type": "string"
+          },
+          "transport": {
+            "description": "Defaults to STREAMABLE_HTTP",
+            "enum": [
+              "STREAMABLE_HTTP"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "baseUrl",
+          "name",
+          "slug"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "adminKey": {
+        "in": "header",
+        "name": "X-Admin-Key",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "description": "Registers MCP servers, lists the tools they offer, runs agents that use them, and reports numbers about the runs.",
+    "title": "AgentWorks MCP Hub API",
+    "version": "v1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/agents": {
+      "get": {
+        "operationId": "list_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListAgentResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "List the agents",
+        "tags": [
+          "Agents"
+        ]
+      },
+      "post": {
+        "description": "It has no tools until they are set.",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAgentResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": {
+                    "createdOn": "2026-01-15T10:15:30Z",
+                    "description": "Answers arithmetic questions",
+                    "enabled": true,
+                    "id": 1,
+                    "maxSteps": 5,
+                    "model": null,
+                    "name": "Calculator",
+                    "slug": "calculator",
+                    "systemPrompt": "You solve arithmetic questions. Always use the tools to calculate.",
+                    "tools": [
+                      {
+                        "id": 10,
+                        "offered": true,
+                        "qualifiedName": "calc.add"
+                      }
+                    ],
+                    "updatedOn": "2026-01-15T10:15:30Z"
+                  },
+                  "message": "Agent created",
+                  "status": "success",
+                  "timestamp": "2026-01-15T10:15:30Z"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": null,
+                  "errorCode": "E016",
+                  "message": "An agent with this slug already exists",
+                  "path": "/api/v1/agents",
+                  "status": "error",
+                  "timestamp": "2026-01-15T10:15:30Z"
+                }
+              }
+            },
+            "description": "Duplicate slug"
+          }
+        },
+        "summary": "Create an agent",
+        "tags": [
+          "Agents"
+        ]
+      }
+    },
+    "/api/v1/agents/{id}": {
+      "delete": {
+        "description": "Its runs can still be read by their id.",
+        "operationId": "delete_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        },
+        "summary": "Delete an agent",
+        "tags": [
+          "Agents"
+        ]
+      },
+      "get": {
+        "operationId": "get_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAgentResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get an agent",
+        "tags": [
+          "Agents"
+        ]
+      },
+      "put": {
+        "description": "The tools stay as they are.",
+        "operationId": "update_1",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAgentResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Replace an agent's settings",
+        "tags": [
+          "Agents"
+        ]
+      }
+    },
+    "/api/v1/agents/{id}/runs": {
+      "get": {
+        "description": "Newest first, without steps.",
+        "operationId": "list_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListAgentRunResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "List the runs of an agent",
+        "tags": [
+          "Agent runs"
+        ]
+      },
+      "post": {
+        "description": "Once a run has started, the answer is always 201: check status and errorCode. The steps come without arguments and results, which are part of GET /api/v1/runs/{runId}. If the status is AWAITING_APPROVAL, the run goes on in the background once the approvals in pendingApprovalIds are decided.",
+        "operationId": "run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAgentRunResponse"
+                }
+              },
+              "application/json": {
+                "examples": {
+                  "Finished": {
+                    "description": "Finished",
+                    "value": {
+                      "data": {
+                        "agentId": 1,
+                        "completionTokens": 54,
+                        "errorCode": null,
+                        "finalAnswer": "17 plus 25 is 42.",
+                        "finishedAt": "2026-01-15T10:15:32Z",
+                        "id": 100,
+                        "inputMessage": "What is 17 plus 25?",
+                        "promptTokens": 310,
+                        "startedAt": "2026-01-15T10:15:30Z",
+                        "status": "COMPLETED",
+                        "steps": [
+                          {
+                            "durationMs": 640,
+                            "outcome": "SUCCESS",
+                            "seq": 1,
+                            "toolId": null,
+                            "toolName": null,
+                            "type": "MODEL_CALL"
+                          },
+                          {
+                            "durationMs": 35,
+                            "outcome": "SUCCESS",
+                            "seq": 2,
+                            "toolId": 10,
+                            "toolName": "calc.add",
+                            "type": "TOOL_CALL"
+                          },
+                          {
+                            "durationMs": 410,
+                            "outcome": "SUCCESS",
+                            "seq": 3,
+                            "toolId": null,
+                            "toolName": null,
+                            "type": "MODEL_CALL"
+                          }
+                        ]
+                      },
+                      "message": "Run finished with status COMPLETED",
+                      "status": "success",
+                      "timestamp": "2026-01-15T10:15:32Z"
+                    }
+                  },
+                  "Waiting for approval": {
+                    "description": "Waiting for approval",
+                    "value": {
+                      "data": {
+                        "agentId": 1,
+                        "approvals": [
+                          {
+                            "agentId": 1,
+                            "arguments": "{\"to\":\"test@example.com\"}",
+                            "argumentsRedacted": false,
+                            "decidedAt": null,
+                            "decidedBy": null,
+                            "decisionReason": null,
+                            "executedAt": null,
+                            "expiresAt": "2026-01-15T10:45:31Z",
+                            "id": 7,
+                            "requestedAt": "2026-01-15T10:15:31Z",
+                            "runId": 100,
+                            "serverSlug": "mail",
+                            "status": "PENDING",
+                            "toolId": 11,
+                            "toolName": "mail.send_email"
+                          }
+                        ],
+                        "completionTokens": 31,
+                        "errorCode": null,
+                        "finalAnswer": null,
+                        "finishedAt": null,
+                        "id": 100,
+                        "inputMessage": "Mail the result to test@example.com",
+                        "pendingApprovalIds": [
+                          7
+                        ],
+                        "promptTokens": 210,
+                        "startedAt": "2026-01-15T10:15:30Z",
+                        "status": "AWAITING_APPROVAL",
+                        "steps": [
+                          {
+                            "durationMs": 640,
+                            "outcome": "SUCCESS",
+                            "recordedAt": "2026-01-15T10:15:31Z",
+                            "seq": 1,
+                            "toolId": null,
+                            "toolName": null,
+                            "type": "MODEL_CALL"
+                          },
+                          {
+                            "durationMs": 0,
+                            "outcome": "PENDING",
+                            "recordedAt": "2026-01-15T10:15:31Z",
+                            "seq": 2,
+                            "toolId": 11,
+                            "toolName": "mail.send_email",
+                            "type": "APPROVAL_REQUESTED"
+                          }
+                        ]
+                      },
+                      "message": "Run is waiting for approval",
+                      "status": "success",
+                      "timestamp": "2026-01-15T10:15:31Z"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "The run is over or paused"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": null,
+                  "errorCode": "E021",
+                  "message": "Too many runs at the same time, please retry later",
+                  "path": "/api/v1/agents/1/runs",
+                  "status": "error",
+                  "timestamp": "2026-01-15T10:15:30Z"
+                }
+              }
+            },
+            "description": "Too many runs"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": null,
+                  "errorCode": "E022",
+                  "message": "The model provider is not available",
+                  "path": "/api/v1/agents/1/runs",
+                  "status": "error",
+                  "timestamp": "2026-01-15T10:15:30Z"
+                }
+              }
+            },
+            "description": "No key or model is configured"
+          }
+        },
+        "summary": "Run an agent and wait for the result",
+        "tags": [
+          "Agent runs"
+        ]
+      }
+    },
+    "/api/v1/agents/{id}/tools": {
+      "put": {
+        "description": "Only SAFE and SENSITIVE tools that their server still offers are accepted. If one tool is rejected, nothing changes, and errors has the id of each rejected tool in field.",
+        "operationId": "replaceTools",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentToolsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAgentResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": {
+                    "createdOn": "2026-01-15T10:15:30Z",
+                    "description": "Answers arithmetic questions",
+                    "enabled": true,
+                    "id": 1,
+                    "maxSteps": 5,
+                    "model": null,
+                    "name": "Calculator",
+                    "slug": "calculator",
+                    "systemPrompt": "You solve arithmetic questions. Always use the tools to calculate.",
+                    "tools": [
+                      {
+                        "id": 10,
+                        "offered": true,
+                        "qualifiedName": "calc.add"
+                      }
+                    ],
+                    "updatedOn": "2026-01-15T10:15:30Z"
+                  },
+                  "message": "Agent tools replaced",
+                  "status": "success",
+                  "timestamp": "2026-01-15T10:15:30Z"
+                }
+              }
+            },
+            "description": "Replaced"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": null,
+                  "errorCode": "E019",
+                  "errors": [
+                    {
+                      "field": "11",
+                      "message": "is UNCLASSIFIED, only SAFE and SENSITIVE tools can be used"
+                    },
+                    {
+                      "field": "12",
+                      "message": "does not exist"
+                    }
+                  ],
+                  "message": "Some tools cannot be given to an agent, see errors",
+                  "path": "/api/v1/agents/1/tools",
+                  "status": "error",
+                  "timestamp": "2026-01-15T10:15:30Z"
+                }
+              }
+            },
+            "description": "Tools not usable"
+          }
+        },
+        "summary": "Replace the tools an agent may use",
+        "tags": [
+          "Agents"
+        ]
+      }
+    },
+    "/api/v1/analytics/agents": {
+      "get": {
+        "description": "Most runs first, then by id. Agents without runs in the range are left out.",
+        "operationId": "agents",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListAgentAnalyticsResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "agentId": 1,
+                      "agentName": "Mail agent",
+                      "approvalDenialRate": 0.25,
+                      "approvalsRequested": 9,
+                      "averageSteps": 2.6,
+                      "completionTokens": 980,
+                      "promptTokens": 6100,
+                      "runs": 20,
+                      "successRate": 0.8889
+                    }
+                  ],
+                  "message": "Agents retrieved",
+                  "status": "success",
+                  "timestamp": "2026-01-15T10:16:00Z"
+                }
+              }
+            },
+            "description": "Found"
+          }
+        },
+        "summary": "Get the numbers of each agent",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/daily": {
+      "get": {
+        "description": "One entry per UTC day, also for empty days.",
+        "operationId": "daily",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListDailyAnalyticsResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "approvalsRequested": 0,
+                      "completed": 0,
+                      "completionTokens": 0,
+                      "date": "2026-01-14",
+                      "failed": 0,
+                      "promptTokens": 0,
+                      "runs": 0,
+                      "toolCalls": 0
+                    },
+                    {
+                      "approvalsRequested": 2,
+                      "completed": 10,
+                      "completionTokens": 640,
+                      "date": "2026-01-15",
+                      "failed": 1,
+                      "promptTokens": 3700,
+                      "runs": 12,
+                      "toolCalls": 15
+                    }
+                  ],
+                  "message": "Daily numbers retrieved",
+                  "status": "success",
+                  "timestamp": "2026-01-15T10:16:00Z"
+                }
+              }
+            },
+            "description": "Found"
+          }
+        },
+        "summary": "Get the numbers of each day",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/summary": {
+      "get": {
+        "description": "Durations are active time, without the time a run waited for approvals.",
+        "operationId": "summary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAnalyticsSummaryResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": {
+                    "approvals": {
+                      "approved": 3,
+                      "cancelled": 3,
+                      "denied": 2,
+                      "deniedByHub": 1,
+                      "expired": 0,
+                      "medianWaitMs": 48000,
+                      "p95WaitMs": 410000,
+                      "pending": 1,
+                      "requested": 9
+                    },
+                    "averageDurationMs": 2140,
+                    "averageSteps": 2.4,
+                    "awaitingApprovalNow": 1,
+                    "completionTokens": 2160,
+                    "dataAvailableFrom": "2025-11-02T08:15:00Z",
+                    "from": "2026-01-09",
+                    "p95DurationMs": 6320,
+                    "promptTokens": 12400,
+                    "runs": 40,
+                    "runsByStatus": {
+                      "AWAITING_APPROVAL": 1,
+                      "CANCELLED": 3,
+                      "COMPLETED": 30,
+                      "FAILED": 3,
+                      "MAX_STEPS_REACHED": 1,
+                      "RUNNING": 1,
+                      "TIMED_OUT": 1
+                    },
+                    "runsWithMeasuredDuration": 37,
+                    "successRate": 0.8571,
+                    "to": "2026-01-15",
+                    "toolCalls": 52,
+                    "toolDenied": 4,
+                    "toolErrors": 3
+                  },
+                  "message": "Summary retrieved",
+                  "status": "success",
+                  "timestamp": "2026-01-15T10:16:00Z"
+                }
+              }
+            },
+            "description": "Found"
+          }
+        },
+        "summary": "Summarize the runs, tool calls and approvals",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/tools": {
+      "get": {
+        "description": "Most calls first, then by name.",
+        "operationId": "tools_1",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListToolAnalyticsResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "averageDurationMs": 35,
+                      "calls": 40,
+                      "denied": 0,
+                      "errorRate": 0.05,
+                      "errors": 2,
+                      "neededApproval": 0,
+                      "tool": "calc.add"
+                    },
+                    {
+                      "averageDurationMs": 120,
+                      "calls": 8,
+                      "denied": 2,
+                      "errorRate": 0.1667,
+                      "errors": 1,
+                      "neededApproval": 9,
+                      "tool": "mail.send_email"
+                    }
+                  ],
+                  "message": "Tools retrieved",
+                  "status": "success",
+                  "timestamp": "2026-01-15T10:16:00Z"
+                }
+              }
+            },
+            "description": "Found"
+          }
+        },
+        "summary": "Get the numbers of each tool",
+        "tags": [
+          "Analytics"
+        ]
+      }
+    },
+    "/api/v1/approvals": {
+      "get": {
+        "description": "Newest first.",
+        "operationId": "list_4",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "DENIED",
+                "EXPIRED",
+                "CANCELLED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "agentId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListApprovalResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "List the approvals",
+        "tags": [
+          "Approvals"
+        ]
+      }
+    },
+    "/api/v1/approvals/{id}": {
+      "get": {
+        "description": "Read the arguments before you approve: they were written by a model, which can be misled by texts it has read.",
+        "operationId": "get_3",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseApprovalResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": {
+                    "agentId": 1,
+                    "agentName": "Mail agent",
+                    "arguments": "{\"to\":\"test@example.com\",\"body\":\"5\"}",
+                    "argumentsRedacted": false,
+                    "decidedAt": null,
+                    "decidedBy": null,
+                    "decisionReason": null,
+                    "executedAt": null,
+                    "expiresAt": "2026-01-15T10:45:31Z",
+                    "id": 7,
+                    "requestedAt": "2026-01-15T10:15:31Z",
+                    "runId": 100,
+                    "runInputMessage": "Mail the result to test@example.com",
+                    "serverSlug": "mail",
+                    "status": "PENDING",
+                    "toolId": 11,
+                    "toolName": "mail.send_email",
+                    "untrustedToolDescription": "Sends an email"
+                  },
+                  "message": "Approval retrieved",
+                  "status": "success",
+                  "timestamp": "2026-01-15T10:16:00Z"
+                }
+              }
+            },
+            "description": "Found"
+          }
+        },
+        "summary": "Get an approval with everything needed to decide",
+        "tags": [
+          "Approvals"
+        ]
+      }
+    },
+    "/api/v1/approvals/{id}/decision": {
+      "post": {
+        "description": "Can be done once. When nothing else of the run is pending, it goes on in the background: follow it with GET /api/v1/runs/{runId}.",
+        "operationId": "decide",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": null,
+                  "errorCode": "E028",
+                  "message": "The approval was already decided or cancelled",
+                  "path": "/api/v1/approvals/7/decision",
+                  "status": "error",
+                  "timestamp": "2026-01-15T10:17:00Z"
+                }
+              }
+            },
+            "description": "Already decided or cancelled (E028), or expired (E029)"
+          }
+        },
+        "summary": "Approve or deny a tool call",
+        "tags": [
+          "Approvals"
+        ]
+      }
+    },
+    "/api/v1/mcp-servers": {
+      "get": {
+        "operationId": "list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListMcpServerResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "List the registered servers",
+        "tags": [
+          "MCP servers"
+        ]
+      },
+      "post": {
+        "description": "The server is saved even if it cannot be reached; check status and lastError.",
+        "operationId": "register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMcpServerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMcpServerResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": {
+                    "authHeaderName": "Authorization",
+                    "authSecretSet": true,
+                    "baseUrl": "https://mcp.example.com",
+                    "createdOn": "2026-01-15T10:15:29Z",
+                    "discoveryComplete": true,
+                    "endpointPath": "/mcp",
+                    "id": 1,
+                    "lastCheckedAt": "2026-01-15T10:15:30Z",
+                    "lastError": null,
+                    "name": "Weather tools",
+                    "protocol": "LEGACY",
+                    "slug": "weather",
+                    "status": "REACHABLE",
+                    "toolCount": 2,
+                    "transport": "STREAMABLE_HTTP",
+                    "updatedOn": "2026-01-15T10:15:30Z"
+                  },
+                  "message": "MCP server registered",
+                  "status": "success",
+                  "timestamp": "2026-01-15T10:15:30Z"
+                }
+              }
+            },
+            "description": "Registered"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": null,
+                  "errorCode": "E005",
+                  "errors": [
+                    {
+                      "field": "name",
+                      "message": "must not be blank"
+                    }
+                  ],
+                  "message": "Validation failed",
+                  "path": "/api/v1/mcp-servers",
+                  "status": "error",
+                  "timestamp": "2026-01-15T10:15:30Z"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": null,
+                  "errorCode": "E003",
+                  "message": "An MCP server with this name or slug already exists",
+                  "path": "/api/v1/mcp-servers",
+                  "status": "error",
+                  "timestamp": "2026-01-15T10:15:30Z"
+                }
+              }
+            },
+            "description": "Duplicate name or slug"
+          }
+        },
+        "summary": "Register a server and read its tools",
+        "tags": [
+          "MCP servers"
+        ]
+      }
+    },
+    "/api/v1/mcp-servers/{id}": {
+      "delete": {
+        "operationId": "delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        },
+        "summary": "Delete a server and its tools",
+        "tags": [
+          "MCP servers"
+        ]
+      },
+      "get": {
+        "operationId": "get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMcpServerResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Get a server",
+        "tags": [
+          "MCP servers"
+        ]
+      },
+      "put": {
+        "description": "Without authSecret the stored one is kept, unless baseUrl, endpointPath or authHeaderName change: then it is removed and the tools have to be classified again. Without authHeaderName header and secret are removed. Does not connect: refresh the server afterwards if its connection settings changed.",
+        "operationId": "update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMcpServerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMcpServerResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Replace a server's settings",
+        "tags": [
+          "MCP servers"
+        ]
+      }
+    },
+    "/api/v1/mcp-servers/{id}/refresh": {
+      "post": {
+        "description": "Missing tools are only removed from the catalog if the whole list could be read. Tools whose definition changed go back to UNCLASSIFIED, are taken away from all agents and are listed in resetTools.",
+        "operationId": "refresh",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMcpServerResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Read the server's tools again",
+        "tags": [
+          "MCP servers"
+        ]
+      }
+    },
+    "/api/v1/mcp-servers/{id}/tools": {
+      "get": {
+        "operationId": "tools",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListMcpToolResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "List the tools of a server",
+        "tags": [
+          "MCP servers"
+        ]
+      }
+    },
+    "/api/v1/retention/preview": {
+      "get": {
+        "description": "Deletes nothing. Counts everything that is due; a sweep that runs out of time deletes less and the next one goes on.",
+        "operationId": "preview",
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRetentionPreviewResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": {
+                    "approvalsToDelete": 240,
+                    "cutoff": "2026-01-15T00:00:00Z",
+                    "enabled": true,
+                    "oldestRunStartedAt": "2025-11-02T08:15:00Z",
+                    "runsDays": 90,
+                    "runsToDelete": 1200,
+                    "stepsToDelete": 9600
+                  },
+                  "message": "Retention preview retrieved",
+                  "status": "success",
+                  "timestamp": "2026-04-15T10:16:00Z"
+                }
+              }
+            },
+            "description": "Counted"
+          }
+        },
+        "summary": "Count what retention would delete",
+        "tags": [
+          "Retention"
+        ]
+      }
+    },
+    "/api/v1/runs/{runId}": {
+      "get": {
+        "operationId": "get_2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAgentRunResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": {
+                    "agentId": 1,
+                    "completionTokens": 54,
+                    "errorCode": null,
+                    "finalAnswer": "17 plus 25 is 42.",
+                    "finishedAt": "2026-01-15T10:15:32Z",
+                    "id": 100,
+                    "inputMessage": "What is 17 plus 25?",
+                    "promptTokens": 310,
+                    "startedAt": "2026-01-15T10:15:30Z",
+                    "status": "COMPLETED",
+                    "steps": [
+                      {
+                        "durationMs": 640,
+                        "outcome": "SUCCESS",
+                        "seq": 1,
+                        "toolId": null,
+                        "toolName": null,
+                        "type": "MODEL_CALL"
+                      },
+                      {
+                        "arguments": "{\"a\":17,\"b\":25}",
+                        "durationMs": 35,
+                        "outcome": "SUCCESS",
+                        "result": "42",
+                        "seq": 2,
+                        "toolId": 10,
+                        "toolName": "calc.add",
+                        "type": "TOOL_CALL"
+                      },
+                      {
+                        "durationMs": 410,
+                        "outcome": "SUCCESS",
+                        "result": "17 plus 25 is 42.",
+                        "seq": 3,
+                        "toolId": null,
+                        "toolName": null,
+                        "type": "MODEL_CALL"
+                      }
+                    ]
+                  },
+                  "message": "Run retrieved",
+                  "status": "success",
+                  "timestamp": "2026-01-15T10:16:00Z"
+                }
+              }
+            },
+            "description": "Found"
+          }
+        },
+        "summary": "Get a run with all its steps",
+        "tags": [
+          "Agent runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{runId}/cancel": {
+      "post": {
+        "description": "Its pending approvals are cancelled too. Fails with E031 for any other run.",
+        "operationId": "cancel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAgentRunResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "Cancel a run that waits for approval",
+        "tags": [
+          "Agent runs"
+        ]
+      }
+    },
+    "/api/v1/tools": {
+      "get": {
+        "operationId": "list_3",
+        "parameters": [
+          {
+            "description": "Only tools of this server",
+            "in": "query",
+            "name": "serverId",
+            "required": false,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only tools whose name contains this text, ignoring case",
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "format": "int32",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListMcpToolResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "summary": "List the tools of all servers",
+        "tags": [
+          "Tool catalog"
+        ]
+      }
+    },
+    "/api/v1/tools/{toolId}/risk": {
+      "put": {
+        "description": "SAFE tools run without asking, SENSITIVE tools need an approval for every call. An UNCLASSIFIED tool is taken away from all agents. The level goes back to UNCLASSIFIED when the tool's definition or its server's address changes.",
+        "operationId": "classify",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "toolId",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolRiskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseMcpToolResponse"
+                }
+              },
+              "application/json": {
+                "example": {
+                  "data": {
+                    "description": "Adds two numbers",
+                    "descriptionTruncated": false,
+                    "discoveredAt": "2026-01-15T10:15:30Z",
+                    "id": 10,
+                    "inputSchema": {
+                      "type": "object"
+                    },
+                    "name": "add",
+                    "qualifiedName": "calc.add",
+                    "riskLevel": "SAFE",
+                    "serverId": 1,
+                    "title": null
+                  },
+                  "message": "Tool classified",
+                  "status": "success",
+                  "timestamp": "2026-01-15T10:20:00Z"
+                }
+              }
+            },
+            "description": "Classified"
+          }
+        },
+        "summary": "Set the risk level of a tool",
+        "tags": [
+          "Tool catalog"
+        ]
+      }
+    }
+  },
+  "security": [
+    {
+      "adminKey": []
+    }
+  ],
+  "tags": [
+    {
+      "description": "Deleting old runs",
+      "name": "Retention"
+    },
+    {
+      "description": "Numbers about the runs that started in a range of UTC days. Without from and to, these are the last 7 days including today.",
+      "name": "Analytics"
+    }
+  ]
+}

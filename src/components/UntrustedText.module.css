@@ -1,0 +1,38 @@
+.inline {
+  overflow-wrap: anywhere;
+}
+
+.block {
+  padding: 0.6rem 0.75rem;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  unicode-bidi: isolate;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  background: var(--sunken);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.scroll {
+  max-height: 24rem;
+  overflow-y: auto;
+}
+
+.marker {
+  display: inline-block;
+  padding: 0 0.25em;
+  margin: 0 0.1em;
+  font-family: var(--mono);
+  font-size: 0.8em;
+  font-weight: 700;
+  color: var(--bad);
+  background: var(--bad-soft);
+  border: 1px solid currentcolor;
+  border-radius: 3px;
+}
+
+.empty {
+  color: var(--muted);
+}
