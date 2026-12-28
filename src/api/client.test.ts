@@ -111,6 +111,27 @@ describe('request', () => {
     expect(credentials()?.key).toBe('new-key')
   })
 
+  it('accepts the empty answer to a deletion', async () => {
+    server.use(http.delete(PATH, () => new HttpResponse(null, { status: 204 })))
+    startSession(TEST_KEY, false)
+    expect((await request(PATH, { method: 'DELETE' })).data).toBeNull()
+  })
+
+  it('sends changes with PUT', async () => {
+    server.use(http.put(PATH, async ({ request: sent }) => ok(await sent.json())))
+    startSession(TEST_KEY, false)
+    expect((await request(PATH, { method: 'PUT', body: { a: 1 } })).data).toEqual({ a: 1 })
+  })
+
+  it('waits 30 seconds, or as long as a call needs', async () => {
+    server.use(http.get(PATH, () => ok({})))
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    startSession(TEST_KEY, false)
+    await request(PATH)
+    await request(PATH, { timeoutMs: 120_000 })
+    expect(timeout.mock.calls).toEqual([[30_000], [120_000]])
+  })
+
   it('sends nothing without a session', async () => {
     const error = await errorOf(request(PATH))
     expect(error.status).toBe(401)

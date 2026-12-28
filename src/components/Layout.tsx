@@ -23,6 +23,9 @@ export function Layout() {
         <nav aria-label="Main">
           <NavLink to="/approvals">Approvals</NavLink>
           <NavLink to="/runs">Runs</NavLink>
+          <NavLink to="/agents">Agents</NavLink>
+          <NavLink to="/tools">Tools</NavLink>
+          <NavLink to="/servers">Servers</NavLink>
         </nav>
         <button type="button" onClick={() => endSession('logout')}>
           Log out

@@ -35,7 +35,11 @@ export function ConfirmDialog(props: Props) {
     const element = dialog.current
     element?.showModal()
     // Not on the confirm button, so that a stray Enter decides nothing.
-    cancel.current?.focus()
+    cancel.current?.focus({ preventScroll: true })
+    // Opening scrolls to the first control, past the text that somebody has to read before.
+    if (element) {
+      element.scrollTop = 0
+    }
     return () => element?.close()
   }, [])
 

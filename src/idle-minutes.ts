@@ -13,3 +13,7 @@ export function parseIdleMinutes(value: string | undefined): number {
   }
   return minutes
 }
+
+export function minutesText(minutes: number): string {
+  return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`
+}

@@ -34,6 +34,15 @@ export class ApiError extends Error {
   }
 }
 
+/** Whether a change may have happened although there was no success. */
+export function isUncertain(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.kind !== 'http') {
+    return true
+  }
+  // The hub answers E022 before it starts a run. Later it is part of the run.
+  return (error.status ?? 0) >= 500 && error.code !== 'E022'
+}
+
 export function hasCode(error: unknown, code: string): boolean {
   return error instanceof ApiError && error.code === code
 }

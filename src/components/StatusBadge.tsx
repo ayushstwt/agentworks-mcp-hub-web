@@ -1,8 +1,8 @@
-import type { ApprovalStatus, RunStatus, StepOutcome } from '../api/types'
+import type { ApprovalStatus, RiskLevel, RunStatus, ServerStatus, StepOutcome } from '../api/types'
 import styles from './StatusBadge.module.css'
 import { UntrustedText } from './UntrustedText'
 
-type Status = ApprovalStatus | RunStatus | StepOutcome
+type Status = ApprovalStatus | RunStatus | StepOutcome | ServerStatus | RiskLevel | 'ENABLED' | 'DISABLED'
 type Tone = 'good' | 'bad' | 'wait' | 'off'
 
 /** Every status has a word and a sign, so the colour is never needed to understand it. */
@@ -20,6 +20,14 @@ const LOOKS: Record<Status, [tone: Tone, sign: string, label: string]> = {
   MAX_STEPS_REACHED: ['bad', '■', 'Limit reached'],
   SUCCESS: ['good', '✓', 'Success'],
   ERROR: ['bad', '✕', 'Error'],
+  NEVER_CHECKED: ['off', '?', 'Never checked'],
+  REACHABLE: ['good', '✓', 'Reachable'],
+  UNREACHABLE: ['bad', '✕', 'Unreachable'],
+  UNCLASSIFIED: ['off', '?', 'Unclassified'],
+  SAFE: ['good', '✓', 'Safe'],
+  SENSITIVE: ['wait', '⚠', 'Sensitive'],
+  ENABLED: ['good', '✓', 'Enabled'],
+  DISABLED: ['off', '–', 'Disabled'],
 }
 
 export function StatusBadge({ status }: { status: Status | null | undefined }) {

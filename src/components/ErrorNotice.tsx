@@ -3,7 +3,20 @@ import { ApiError } from '../api/errors'
 import { UntrustedText } from './UntrustedText'
 
 const EXPLANATIONS: Record<string, string> = {
+  E002: 'This server does not exist. It may have been deleted.',
+  E003: 'Another server already has this name or slug.',
+  E005: 'The hub did not accept some of the values.',
+  E007: 'The address of the server is not valid.',
+  E008: 'The hub is not allowed to connect to this address. Internal hosts have to be listed in its configuration, and it can be set up to allow listed hosts only.',
+  E011: 'Somebody else changed this server at the same time. Look at it again before you repeat this.',
+  E015: 'This agent does not exist. It may have been deleted.',
+  E016: 'Another agent already has this slug.',
+  E017: 'This tool does not exist, or its server no longer offers it.',
   E018: 'This run does not exist. It may have been deleted.',
+  E019: 'Some of the tools cannot be given to an agent, so nothing was changed.',
+  E020: 'The agent is disabled, so the run was not started.',
+  E021: 'Too many runs are going on, so this one was not started. Try again when one of them is over.',
+  E022: 'The model provider is not available or not set up, so the run was not started.',
   E027: 'This approval does not exist. It may have been deleted together with its run.',
   E028: 'This approval was already decided or cancelled. Your decision was not saved.',
   E029: 'This approval expired before your decision arrived. The call is not executed and the run has failed.',

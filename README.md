@@ -13,8 +13,13 @@ When an agent wants to use a sensitive tool, the hub pauses the run until a pers
   deny.
 - **Run viewer.** All runs, filtered by status, agent and day, and the full trace of each run, with its approvals. Paused runs
   can be cancelled.
+- **Servers.** Register MCP servers, change and delete them, and read their tools again. Shows the last check, and which tools it
+  reset because they changed.
+- **Tools.** The catalog of all servers, filtered by server and name. Here you read what a tool says about itself and classify it.
+- **Agents.** Create, edit, enable and disable agents, choose the tools they may use, and run them. The result appears with its
+  trace. If the run needs an approval, a link leads there.
 
-Servers, tools and agents are still managed through the [API of the hub](https://github.com/ayushstwt/agentworks-mcp-hub#api).
+Agents can only be deleted through the [API of the hub](https://github.com/ayushstwt/agentworks-mcp-hub#api).
 
 > **The admin key can do everything on the hub.** Read [Security](#security) before you use this for more than trying it out.
 
@@ -23,8 +28,7 @@ Servers, tools and agents are still managed through the [API of the hub](https:/
 You need Docker, PowerShell 7 and Node 24.15 or newer (24 or 26). The hub has to be new enough to have `GET /api/v1/runs`.
 
 1. Start the hub with its demo server. Follow the
-   [quickstart of the hub](https://github.com/ayushstwt/agentworks-mcp-hub#quickstart) up to step 6. You then have a run that waits
-   for an approval.
+   [quickstart of the hub](https://github.com/ayushstwt/agentworks-mcp-hub#quickstart) up to step 2. The rest is done here.
 
 2. Start the UI in the folder of this repository:
 
@@ -35,16 +39,26 @@ You need Docker, PowerShell 7 and Node 24.15 or newer (24 or 26). The hub has to
 
 3. Open <http://127.0.0.1:5173> and log in with the `MCPHUB_ADMIN_API_KEY` from the `.env` of the hub.
 
-4. Open the approval, read the arguments and approve it. "Follow the run" shows how it goes on.
+4. Under "Servers", register the demo server: name `Demo tools`, slug `demo`, base URL `http://demo-mcp:8090`.
+
+5. Under "Tools", read both tools and classify them: `add` as `SAFE`, `send_email` as `SENSITIVE`.
+
+6. Under "Agents", create an agent with a system prompt such as "Use the add tool to calculate and the send_email tool to send
+   emails." Then choose "Change tools" and give it both.
+
+7. Run it with "Add 2 and 3, then email the result to test@example.com". It pauses, because `send_email` needs an approval.
+
+8. Open the approval, read the arguments and approve it. "Follow the run" shows how it goes on.
 
 If the hub is not at `http://localhost:8080`, copy `.env.example` to `.env` and change `MCPHUB_URL`.
 
-| Problem                               | Cause                                                                                               |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| "The hub cannot be reached"           | It is not running, or `MCPHUB_URL` is wrong. Restart `npm run dev` after changing it                |
-| "The hub does not accept this key"    | The key differs from the one the hub was started with. A variable in the shell wins over its `.env` |
-| "This UI needs a newer hub"           | The hub has no `GET /api/v1/runs`. Update it. The inbox still works, but its order is unknown       |
-| You have to log in after every reload | That is the default. Check "Remember for this tab" to avoid it                                      |
+| Problem                               | Cause                                                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| "The hub cannot be reached"           | It is not running, or `MCPHUB_URL` is wrong. Restart `npm run dev` after changing it                  |
+| "The hub does not accept this key"    | The key differs from the one the hub was started with. A variable in the shell wins over its `.env`   |
+| "This UI needs a newer hub"           | The hub has no `GET /api/v1/runs`. Update it. The inbox still works, but its order is unknown         |
+| A server is refused with `E008`       | It is internal and not in `MCPHUB_REGISTRY_ALLOWED_HOSTS` of the hub. The demo needs `demo-mcp` there |
+| You have to log in after every reload | That is the default. Check "Remember for this tab" to avoid it                                        |
 
 ## Security
 
@@ -82,12 +96,45 @@ text appear as a mark such as `U+202E`. The compiler rejects code that shows a t
 Letters that look alike, such as a Latin and a Cyrillic "a", are **not** marked. Texts in Hebrew or Arabic can still change the
 visible order of the characters around them.
 
+### Secrets of MCP servers
+
+The secret of a server can be entered, but never read again. The hub only tells whether one is stored.
+
+- It is taken out of the field as soon as you send the form, before the hub answers. After an error you have to enter it again.
+- It is in one request body and nowhere else: not in the state of the page, the caches, the address, the storage or a log.
+- A new base URL, endpoint path or header name has two consequences, and the UI asks before it sends such a change: **the stored
+  secret is cleared, and every classified tool of the server becomes `UNCLASSIFIED` and is detached from all agents.**
+- With an `http://` address the secret travels unencrypted from the hub to the server. The UI warns about that.
+
+The developer tools of a browser show request bodies to whoever sits at it, and JavaScript cannot erase a text from the memory.
+
+### Classifying tools
+
+`SAFE` tools run without asking anyone, so this is the most important decision here. The dialog shows the whole description and
+schema that the hub has, chooses nothing for you and wants a confirmation that you have read them.
+
+- Right before it saves, the UI reads the tool again and stops if anything visible has changed. **A small gap remains**: the hub does
+  not check which definition was reviewed, so a change in that last moment would be classified unread.
+- "Unclassified" means that nobody has classified the tool, or that the hub reset it. The hub does not say which. Only right after a
+  check or a change of the server does the UI list the tools that were reset.
+- A reset tool can look the same as before. The hub also notices changes of behaviour hints and of the end of long descriptions,
+  which it does not show.
+
+### Runs and the idle timeout
+
+Starting a run waits for its result. "Stop waiting", leaving the page and the idle timeout do not stop the run: it goes on in the
+hub and can still use tools. After logging in again, you find it in the list of runs. The hub cannot stop a run while it is working.
+Disabling the agent makes it fail at its next tool call.
+
+Nothing that changes something is ever repeated on its own. If an answer gets lost, the UI says that the result is not known.
+
 ### Remaining risks
 
 - **A malicious browser extension or a compromised dependency can read the key**, because it runs in the same page.
 - **There is one admin.** The hub cannot tell who decided something, and everybody with the key can do everything.
 - **The hub does not slow down failed logins.** Limit requests in the reverse proxy and restrict who can reach it.
-- A browser may offer to save the key as a password. Decline that.
+- A browser may offer to save the key, or the secret of a server, as a password. Decline that.
+- **The last change wins.** If two people edit the same server or agent at the same time, the hub does not notice.
 - With "Remember for this tab", the key may be kept by the session-restore features of the browser.
 
 Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
@@ -139,6 +186,9 @@ npm run types:fetch
 `npm run types:generate` only repeats the second half, without a hub. CI checks that both files fit together, but it cannot
 notice that the hub has changed.
 
+`src/api/limits.ts` repeats the limits of the document for the forms, so that the document does not become part of the build. A test
+compares them.
+
 ### Layout
 
 ```
@@ -151,18 +201,20 @@ src/auth/                 Login, session and idle timeout. Only session.ts knows
 src/components/           Shared parts, such as UntrustedText
 src/features/approvals/   Inbox, detail and decision
 src/features/runs/        Run list and trace
+src/features/servers/     Server list, page and form
+src/features/tools/       Tool catalog and classification
+src/features/agents/      Agents, their tools and the run panel
 src/test/                 Simulated hub and test data
 ```
 
 ## Roadmap
 
-| Phase | Content                                        | Status  |
-| ----- | ---------------------------------------------- | ------- |
-| 7a    | Login, approval inbox, run viewer              | done    |
-| Next  | Servers and tools: register, refresh, classify | planned |
-| Next  | Agents: create, edit, choose tools, start runs | planned |
-| Next  | Analytics dashboard                            | planned |
-| Next  | Docker image for production                    | planned |
+| Phase | Content                               | Status  |
+| ----- | ------------------------------------- | ------- |
+| 7a    | Login, approval inbox, run viewer     | done    |
+| 7b    | Servers, tools, agents, starting runs | done    |
+| Next  | Analytics dashboard                   | planned |
+| Next  | Docker image for production           | planned |
 
 [docs/backend-needs.md](docs/backend-needs.md) lists what the UI needs from the hub.
 

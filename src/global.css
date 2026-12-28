@@ -62,7 +62,7 @@ textarea {
   font: inherit;
 }
 
-input:not([type='checkbox']),
+input:not([type='checkbox'], [type='radio']),
 select,
 textarea {
   width: 100%;
@@ -239,4 +239,43 @@ dl.facts dd {
 /* Keeps short names in one piece, although long ones may break anywhere. */
 .agent {
   min-width: 9rem;
+}
+
+form.stack {
+  display: grid;
+  gap: 1rem;
+  max-width: 44rem;
+}
+
+.field label {
+  display: block;
+  font-weight: 600;
+}
+
+fieldset {
+  padding: 0.75rem 1rem;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+legend {
+  font-weight: 600;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.1rem 0.6rem;
+  align-items: baseline;
+  padding: 0.35rem 0;
+}
+
+.choice > :not(input) {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.choice p {
+  margin: 0;
 }

@@ -5,6 +5,9 @@ type Schemas = components['schemas']
 type Approval = Schemas['ApprovalResponse']
 type Run = Schemas['AgentRunResponse']
 type Step = Schemas['AgentRunStepResponse']
+type McpServer = Schemas['McpServerResponse']
+type Tool = Schemas['McpToolResponse']
+type Agent = Schemas['AgentResponse']
 
 export const TEST_KEY = 'test-admin-key'
 
@@ -80,6 +83,71 @@ export function step(values: Partial<Step>): Step {
     approvalId: null,
     ...values,
   }
+}
+
+export function mcpServer(values: Partial<McpServer> = {}): McpServer {
+  return {
+    id: 3,
+    name: 'Mail server',
+    slug: 'mail',
+    baseUrl: 'https://mail.test',
+    endpointPath: '/mcp',
+    transport: 'STREAMABLE_HTTP',
+    protocol: 'LEGACY',
+    authHeaderName: 'Authorization',
+    authSecretSet: true,
+    status: 'REACHABLE',
+    lastCheckedAt: '2026-01-15T10:15:30Z',
+    lastError: null,
+    discoveryComplete: true,
+    toolCount: 2,
+    createdOn: '2026-01-15T10:15:30Z',
+    updatedOn: '2026-01-15T10:15:30Z',
+    ...values,
+  }
+}
+
+export function tool(values: Partial<Tool> = {}): Tool {
+  return {
+    id: 11,
+    serverId: 3,
+    name: 'send_email',
+    qualifiedName: 'mail.send_email',
+    title: 'Send email',
+    description: 'Sends an email to one recipient.',
+    descriptionTruncated: false,
+    inputSchema: { type: 'object', properties: { to: { type: 'string' } } },
+    riskLevel: 'UNCLASSIFIED',
+    discoveredAt: '2026-01-15T10:15:30Z',
+    ...values,
+  }
+}
+
+export function agent(values: Partial<Agent> = {}): Agent {
+  return {
+    id: 1,
+    name: 'Mail agent',
+    slug: 'mail-agent',
+    description: 'Sends mails',
+    systemPrompt: 'You send mails.',
+    model: null,
+    maxSteps: null,
+    enabled: true,
+    tools: [{ id: 11, qualifiedName: 'mail.send_email', offered: true }],
+    createdOn: '2026-01-15T10:15:30Z',
+    updatedOn: '2026-01-15T10:15:30Z',
+    ...values,
+  }
+}
+
+/**
+ * Holds an answer back until a test opens it. Without that, a fast answer can arrive between two clicks, and then the
+ * second one is not a double click any more.
+ */
+export function gate() {
+  let open = () => {}
+  const opened = new Promise<void>((resolve) => (open = resolve))
+  return { opened, open: () => open() }
 }
 
 export function ok(data: unknown, timestamp = new Date().toISOString()) {

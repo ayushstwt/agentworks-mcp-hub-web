@@ -4,12 +4,14 @@ import { rawText, type Envelope } from './types'
 
 const TIMEOUT_MS = 30_000
 
-type ApiPath = `/api/v1/${string}`
+export type ApiPath = `/api/v1/${string}`
 
 interface Options {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   body?: unknown
   signal?: AbortSignal
+  /** For calls in which the hub itself waits for somebody else. */
+  timeoutMs?: number
 }
 
 export interface Page {
@@ -49,8 +51,12 @@ export async function verifyKey(key: string): Promise<void> {
   await send('/api/v1/approvals?status=PENDING&size=1', key, {})
 }
 
-async function send(path: ApiPath, key: string, { method = 'GET', body, signal }: Options): Promise<Result> {
-  const timeout = AbortSignal.timeout(TIMEOUT_MS)
+async function send(
+  path: ApiPath,
+  key: string,
+  { method = 'GET', body, signal, timeoutMs = TIMEOUT_MS }: Options,
+): Promise<Result> {
+  const timeout = AbortSignal.timeout(timeoutMs)
   let response: Response
   let text: string
   try {
@@ -72,6 +78,10 @@ async function send(path: ApiPath, key: string, { method = 'GET', body, signal }
   } catch {
     // The original error is dropped on purpose: some browsers put parts of the request into it.
     throw new ApiError('network')
+  }
+  if (response.status === 204) {
+    // The answer to a deletion. It has no body.
+    return { data: null, page: null, clockOffsetMs: 0 }
   }
   const envelope = parse(text)
   if (envelope === null) {

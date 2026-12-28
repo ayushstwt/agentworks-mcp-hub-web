@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ApiError } from '../../api/errors'
+import { isUncertain } from '../../api/errors'
 import { useApproval, useDecide } from '../../api/queries'
 import type { Approval, DecisionRequest } from '../../api/types'
 import { AgentName } from '../../components/AgentName'
@@ -248,8 +248,4 @@ function Decision({ approval, open }: { approval: Approval; open: boolean }) {
       )}
     </>
   )
-}
-
-function isUncertain(error: Error): boolean {
-  return !(error instanceof ApiError) || error.kind !== 'http' || (error.status ?? 0) >= 500
 }

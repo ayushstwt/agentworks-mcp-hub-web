@@ -2,7 +2,7 @@
   "name": "agentworks-mcp-hub-web",
   "version": "0.1.0",
   "private": true,
-  "description": "Web interface for AgentWorks MCP Hub: approval inbox and run viewer",
+  "description": "Web interface for AgentWorks MCP Hub: approvals, runs, servers, tools and agents",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {

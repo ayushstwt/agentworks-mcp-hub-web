@@ -37,6 +37,9 @@ export type Approval = Wire<Schemas['ApprovalResponse']>
 export type Run = Wire<Schemas['AgentRunResponse']>
 export type Step = Wire<Schemas['AgentRunStepResponse']>
 export type Agent = Wire<Schemas['AgentResponse']>
+export type AgentTool = Wire<Schemas['AgentTool']>
+export type McpServer = Wire<Schemas['McpServerResponse']>
+export type Tool = Wire<Schemas['McpToolResponse']>
 
 /*
  * The fields that the UI cannot do without. The types only repeat what the hub promises, so the client checks that
@@ -72,6 +75,43 @@ export const STEP_FIELDS = [
 
 export const AGENT_FIELDS = ['id', 'name'] as const satisfies readonly Essential<Agent>[]
 
+export const AGENT_DETAIL_FIELDS = [
+  'id',
+  'name',
+  'slug',
+  'systemPrompt',
+  'enabled',
+  'tools',
+] as const satisfies readonly Essential<Agent>[]
+
+export const AGENT_TOOL_FIELDS = [
+  'id',
+  'qualifiedName',
+  'offered',
+] as const satisfies readonly Essential<AgentTool>[]
+
+export const SERVER_FIELDS = [
+  'id',
+  'name',
+  'slug',
+  'baseUrl',
+  'endpointPath',
+  'authSecretSet',
+  'status',
+  'discoveryComplete',
+  'toolCount',
+] as const satisfies readonly Essential<McpServer>[]
+
+export const TOOL_FIELDS = [
+  'id',
+  'serverId',
+  'name',
+  'qualifiedName',
+  'descriptionTruncated',
+  'inputSchema',
+  'riskLevel',
+] as const satisfies readonly Essential<Tool>[]
+
 export type FieldError = Wire<Schemas['ApiError']>
 /** All of it can be missing, because a proxy may answer instead of the hub. */
 export type Envelope = Partial<Omit<Wire<Schemas['ApiResponseApprovalResponse']>, 'data'>> & {
@@ -83,4 +123,9 @@ export type ApprovalSort = 'expiresAt' | 'requestedAt'
 export type RunStatus = Run['status']
 export type StepOutcome = Step['outcome']
 export type StepType = Step['type']
+export type ServerStatus = McpServer['status']
+export type RiskLevel = Tool['riskLevel']
+export type CreateServerRequest = Schemas['CreateMcpServerRequest']
+export type UpdateServerRequest = Schemas['UpdateMcpServerRequest']
+export type AgentRequest = Schemas['AgentRequest']
 export type DecisionRequest = Schemas['ApprovalDecisionRequest']

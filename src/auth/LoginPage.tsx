@@ -2,16 +2,15 @@ import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { verifyKey } from '../api/client'
 import { ApiError } from '../api/errors'
+import { minutesText } from '../idle-minutes'
 import { IDLE_MS, isPossibleKey, lastEndReason, startSession } from './session'
 import styles from './LoginPage.module.css'
 import { useLoggedIn } from './useSession'
 
-const IDLE_MINUTES = IDLE_MS / 60_000
-
 const REASONS = {
   logout: 'You are logged out.',
   unauthorized: 'The hub no longer accepts this key. Please log in again.',
-  idle: `You were logged out because nothing happened for ${IDLE_MINUTES} ${IDLE_MINUTES === 1 ? 'minute' : 'minutes'}.`,
+  idle: `You were logged out because nothing happened for ${minutesText(IDLE_MS / 60_000)}.`,
 }
 
 export function LoginPage() {

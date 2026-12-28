@@ -51,7 +51,8 @@ server {
         limit_req zone=hub_api burst=40 nodelay;
         proxy_pass http://127.0.0.1:8080;
         proxy_set_header Host $host;
-        # Longer than MCPHUB_RUNS_TIMEOUT of the hub, for clients that start runs.
+        # Starting a run waits for its result. Longer than MCPHUB_RUNS_TIMEOUT of the hub, which is 120 seconds by
+        # default. The UI itself waits for up to 11 minutes.
         proxy_read_timeout 180s;
     }
 }

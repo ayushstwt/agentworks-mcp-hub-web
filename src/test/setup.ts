@@ -1,8 +1,11 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { resetSession } from '../auth/session'
 import { server } from './server'
+
+// How long a test waits for something to appear. One second, the default, is not enough on a busy computer.
+configure({ asyncUtilTimeout: 5_000 })
 
 // jsdom has no modal dialogs. This does the part that the app needs; a browser does the rest.
 if (!('showModal' in HTMLDialogElement.prototype)) {

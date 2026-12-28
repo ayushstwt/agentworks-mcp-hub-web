@@ -32,6 +32,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
       environment: 'jsdom',
       environmentOptions: { jsdom: { url: 'http://localhost:5173/' } },
       setupFiles: ['src/test/setup.ts'],
+      // Longer than a single wait in a test, so that a failure says what was missing.
+      testTimeout: 20_000,
       // Shuffled, so a test that depends on another one fails sooner or later.
       sequence: { shuffle: true },
     },
