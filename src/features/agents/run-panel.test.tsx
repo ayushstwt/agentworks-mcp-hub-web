@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { IDLE_MS, isLoggedIn } from '../../auth/session'
-import { agent, approval, failure, gate, ok, run, step } from '../../test/fixtures'
+import { NOW, agent, approval, failure, gate, HOSTILE, limits, ok, run, step } from '../../test/fixtures'
 import { renderApp } from '../../test/render'
 import { server } from '../../test/server'
 
@@ -121,17 +121,50 @@ describe('run panel', () => {
     expect(bodies).toHaveLength(1)
   })
 
-  it('counts the characters, stops at the highest limit and shows a lower one of the hub', async () => {
+  it('counts the characters and stops at the limit of the hub', async () => {
+    const bodies = hub(() => ok(run({ steps: [] })))
+    server.use(http.get('/api/v1/limits', () => ok(limits(5000))))
+    const user = renderApp('/agents/1')
+    const field = await screen.findByLabelText('Message to the agent')
+    await waitFor(() => expect(field).toHaveAccessibleDescription('0 of at most 5,000 characters.'))
+    await start('x'.repeat(5_001), user)
+    expect(field).toHaveAccessibleDescription(/This has 5,001\. 5,001 of at most 5,000 characters/)
+    expect(field).toBeInvalid()
+    expect(field).toHaveFocus()
+    expect(bodies).toEqual([])
+    await user.clear(field)
+    await start('x'.repeat(5_000), user)
+    await screen.findByRole('region', { name: 'Result of the run' })
+    expect(bodies).toHaveLength(1)
+  })
+
+  it.each([
+    ['fails', () => failure(500, 'INTERNAL_ERROR', 'An unexpected error occurred')],
+    ['is not known to the hub', () => failure(404, 'E001', 'Not found')],
+    ['makes no sense', () => ok(limits(0))],
+    ['is above its own ceiling', () => ok(limits(32_001))],
+    ['is incomplete', () => ok({ runSteps: { configured: 8, ceiling: 25 } })],
+    ['is hostile', () => ok({ ...limits(), runMessageChars: { configured: HOSTILE, ceiling: HOSTILE } })],
+  ])('uses the highest limit if the request for the limits %s', async (_name, answer) => {
     const bodies = hub(() =>
       failure(400, 'E005', 'Validation failed', [
         { field: 'message', message: 'must be at most 8000 characters' },
       ]),
     )
+    let asked = 0
+    server.use(
+      http.get('/api/v1/limits', () => {
+        asked++
+        return answer()
+      }),
+    )
     const user = await start('x'.repeat(32_001))
+    await waitFor(() => expect(asked).toBeGreaterThan(0))
     const field = screen.getByLabelText('Message to the agent')
-    expect(field).toHaveAccessibleDescription(/32,001 of at most 32,000 characters/)
+    expect(field).toHaveAccessibleDescription(
+      /32,001 of at most 32,000 characters. The hub can be set to less/,
+    )
     expect(field).toBeInvalid()
-    expect(field).toHaveFocus()
     expect(bodies).toEqual([])
 
     await user.clear(field)
@@ -170,7 +203,7 @@ describe('run panel', () => {
   })
 
   it('announces the logout after the idle time, which also comes while a run goes on', async () => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ now: NOW })
     hub(never)
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
     renderApp('/agents/1')

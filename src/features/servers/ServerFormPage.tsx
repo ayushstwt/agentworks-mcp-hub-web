@@ -227,7 +227,7 @@ function MoveWarning({ hadSecret }: { hadSecret: boolean }) {
         </li>
         <li>
           Every classified tool of this server becomes UNCLASSIFIED and is detached from all agents. You have
-          to classify the tools and give them to the agents again.
+          to read the tools again, classify them and give them to the agents again.
         </li>
       </ul>
     </>

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { agent, failure, gate, listOf, mcpServer, ok, tool } from '../../test/fixtures'
+import { agent, failure, gate, limits, listOf, mcpServer, ok, tool } from '../../test/fixtures'
 import { renderApp } from '../../test/render'
 import { server } from '../../test/server'
 
@@ -81,13 +81,13 @@ describe('agent form', () => {
     await fill(user, 'Slug', 'ok')
     await fill(user, 'Name', 'ok')
     await fill(user, 'System prompt', 'x'.repeat(8001))
-    await fill(user, /Most model calls/, '26')
+    await fill(user, /Most model calls/, '9')
     await press(user, 'Create')
     const prompt = screen.getByLabelText('System prompt')
     expect(prompt).toHaveFocus()
     expect(prompt).toHaveValue('x'.repeat(8001))
     expect(prompt).toHaveAccessibleDescription(/At most 8,000 characters are allowed. This has 8,001/)
-    expect(screen.getByLabelText(/Most model calls/)).toHaveAccessibleDescription(/from 1 to 25/)
+    expect(screen.getByLabelText(/Most model calls/)).toHaveAccessibleDescription(/from 1 to 8/)
     expect(bodies).toEqual([])
   })
 
@@ -95,18 +95,46 @@ describe('agent form', () => {
     hub()
     server.use(
       http.put(ONE, () =>
-        failure(400, 'E005', 'Validation failed', [{ field: 'maxSteps', message: 'must be at most 8' }]),
+        failure(400, 'E005', 'Validation failed', [{ field: 'maxSteps', message: 'must be at most 6' }]),
       ),
     )
+    // The hub was started again with a lower limit after the page had asked for it.
     const user = renderApp('/agents/1/edit')
-    await fill(user, /Most model calls/, '20')
+    await fill(user, /Most model calls/, '8')
     await press(user, 'Save')
     await screen.findByRole('alert')
-    expect(screen.getByLabelText(/Most model calls/)).toHaveAccessibleDescription(/must be at most 8/)
+    expect(screen.getByLabelText(/Most model calls/)).toHaveAccessibleDescription(/must be at most 6/)
     server.use(http.put(ONE, () => failure(409, 'E016', 'An agent with this slug already exists')))
     await press(user, 'Save')
     await waitFor(() => expect(screen.getByLabelText('Slug')).toBeInvalid())
     expect(screen.getByLabelText(/Most model calls/)).toBeValid()
+  })
+
+  it('takes the limit of the steps from the hub', async () => {
+    const { bodies } = hub()
+    server.use(http.get('/api/v1/limits', () => ok(limits(5000, 6))))
+    const user = renderApp('/agents/1/edit')
+    const steps = await screen.findByLabelText(/Most model calls/)
+    await waitFor(() => expect(steps).toHaveAccessibleDescription(/limit of the hub, which is 6\./))
+    await fill(user, /Most model calls/, '7')
+    await press(user, 'Save')
+    expect(steps).toHaveAccessibleDescription(/from 1 to 6/)
+    expect(bodies).toEqual([])
+  })
+
+  it('allows up to 25 steps if the hub does not say its limit', async () => {
+    const { bodies } = hub()
+    server.use(http.get('/api/v1/limits', () => failure(500, 'INTERNAL_ERROR', 'An unexpected error')))
+    const user = renderApp('/agents/1/edit')
+    await fill(user, /Most model calls/, '26')
+    await press(user, 'Save')
+    const steps = screen.getByLabelText(/Most model calls/)
+    expect(steps).toHaveAccessibleDescription(/from 1 to 25.*at most 25/)
+    expect(bodies).toEqual([])
+    await fill(user, /Most model calls/, '25')
+    await press(user, 'Save')
+    await screen.findByRole('heading', { name: 'Agent #1' })
+    expect(bodies).toEqual([expect.objectContaining({ maxSteps: 25 })])
   })
 
   it('saves without touching the enabled state, which may have changed', async () => {

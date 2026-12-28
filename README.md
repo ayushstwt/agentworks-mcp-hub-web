@@ -13,9 +13,10 @@ When an agent wants to use a sensitive tool, the hub pauses the run until a pers
   deny.
 - **Run viewer.** All runs, filtered by status, agent and day, and the full trace of each run, with its approvals. Paused runs
   can be cancelled.
-- **Servers.** Register MCP servers, change and delete them, and read their tools again. Shows the last check, and which tools it
-  reset because they changed.
-- **Tools.** The catalog of all servers, filtered by server and name. Here you read what a tool says about itself and classify it.
+- **Servers.** Register MCP servers, change and delete them, and read their tools again. Shows the last check, and which tools
+  were reset, when and why.
+- **Tools.** The catalog of all servers, filtered by server and name, also with tools that were removed. Here
+  you read what a tool says about itself and classify it, and see why the hub reset it.
 - **Agents.** Create, edit, enable and disable agents, choose the tools they may use, and run them. The result appears with its
   trace. If the run needs an approval, a link leads there.
 
@@ -25,7 +26,9 @@ Agents can only be deleted through the [API of the hub](https://github.com/ayush
 
 ## Quickstart
 
-You need Docker, PowerShell 7 and Node 24.15 or newer (24 or 26). The hub has to be new enough to have `GET /api/v1/runs`.
+You need Docker, PowerShell 7 and Node 24.15 or newer (24 or 26). The hub has to be **version 0.2.0 or
+newer**: only since then does it tie a classification to the definition that was read, and older ones cannot be used to classify
+tools with this UI.
 
 1. Start the hub with its demo server. Follow the
    [quickstart of the hub](https://github.com/ayushstwt/agentworks-mcp-hub#quickstart) up to step 2. The rest is done here.
@@ -52,13 +55,15 @@ You need Docker, PowerShell 7 and Node 24.15 or newer (24 or 26). The hub has to
 
 If the hub is not at `http://localhost:8080`, copy `.env.example` to `.env` and change `MCPHUB_URL`.
 
-| Problem                               | Cause                                                                                                 |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| "The hub cannot be reached"           | It is not running, or `MCPHUB_URL` is wrong. Restart `npm run dev` after changing it                  |
-| "The hub does not accept this key"    | The key differs from the one the hub was started with. A variable in the shell wins over its `.env`   |
-| "This UI needs a newer hub"           | The hub has no `GET /api/v1/runs`. Update it. The inbox still works, but its order is unknown         |
-| A server is refused with `E008`       | It is internal and not in `MCPHUB_REGISTRY_ALLOWED_HOSTS` of the hub. The demo needs `demo-mcp` there |
-| You have to log in after every reload | That is the default. Check "Remember for this tab" to avoid it                                        |
+| Problem                                                       | Cause                                                                                                                |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| "The hub cannot be reached"                                   | It is not running, or `MCPHUB_URL` is wrong. Restart `npm run dev` after changing it                                 |
+| "The hub does not accept this key"                            | The key differs from the one the hub was started with. A variable in the shell wins over its `.env`                  |
+| "This UI needs a newer hub"                                   | The hub has no `GET /api/v1/runs`. Update it. The inbox still works, but its order is unknown                        |
+| "To classify tools, the hub has to be version 0.2.0 or newer" | The hub sends no `definitionHash` with its tools. Update it, then read the tools of each server again                |
+| "Refresh the server first"                                    | The address of the server changed, or an old hub found the tool. Choose "Read tools again" on the page of the server |
+| A server is refused with `E008`                               | It is internal and not in `MCPHUB_REGISTRY_ALLOWED_HOSTS` of the hub. The demo needs `demo-mcp` there                |
+| You have to log in after every reload                         | That is the default. Check "Remember for this tab" to avoid it                                                       |
 
 ## Security
 
@@ -103,7 +108,8 @@ The secret of a server can be entered, but never read again. The hub only tells 
 - It is taken out of the field as soon as you send the form, before the hub answers. After an error you have to enter it again.
 - It is in one request body and nowhere else: not in the state of the page, the caches, the address, the storage or a log.
 - A new base URL, endpoint path or header name has two consequences, and the UI asks before it sends such a change: **the stored
-  secret is cleared, and every classified tool of the server becomes `UNCLASSIFIED` and is detached from all agents.**
+  secret is cleared, and every classified tool of the server becomes `UNCLASSIFIED` and is detached from all agents.** The tools have
+  to be read again at the new address before anyone can classify them.
 - With an `http://` address the secret travels unencrypted from the hub to the server. The UI warns about that.
 
 The developer tools of a browser show request bodies to whoever sits at it, and JavaScript cannot erase a text from the memory.
@@ -113,14 +119,48 @@ The developer tools of a browser show request bodies to whoever sits at it, and 
 `SAFE` tools run without asking anyone, so this is the most important decision here. The dialog shows the whole description and
 schema that the hub has, chooses nothing for you and wants a confirmation that you have read them.
 
-- Right before it saves, the UI reads the tool again and stops if anything visible has changed. **A small gap remains**: the hub does
-  not check which definition was reviewed, so a change in that last moment would be classified unread.
-- "Unclassified" means that nobody has classified the tool, or that the hub reset it. The hub does not say which. Only right after a
-  check or a change of the server does the UI list the tools that were reset.
-- A reset tool can look the same as before. The hub also notices changes of behaviour hints and of the end of long descriptions,
-  which it does not show.
+A classification only counts for the definition that you have read:
+
+1. The dialog reads the tool from the hub when it opens. With it comes the `definitionHash`, which stands for the full description,
+   the input schema and the behaviour hints.
+2. When you save, the UI sends the hash of exactly what the dialog shows, never that of a later version.
+3. If the tool has another definition by then, the hub answers 409 (`E035`) and changes nothing. The dialog stays open, loads the tool
+   again, clears your choice and your confirmation, and shows the new definition. **Nothing is sent until you have reviewed it and
+   save again.** If you wanted to set the tool to `UNCLASSIFIED` and the hub has already done that, the dialog says so.
+
+Good to know:
+
+- **A tool without a hash cannot be classified.** That happens after the address of its server changed, or if an old version of the hub
+  found it. "Read tools again" on the page of the server fixes it.
+- **The UI does not notice** a changed title (not part of the hash, and models never see it), a new slug of the server, or that
+  another admin changed the risk level while the dialog was open. For the level, the last change wins.
+- The hash proves that the definition is the one that was read, not that all of it was visible. The hub does not show behaviour hints
+  or the end of long descriptions, so a reset tool can look the same as before.
+- The hash is not secret, but nobody needs to see it. It is only in the state of the open dialog and in the request, not in the page,
+  the address, the caches, the storage or a log.
+
+### Reset and removed tools
+
+The hub sets a classified tool back to `UNCLASSIFIED` and takes it away from all agents when it is not the tool any more that somebody
+reviewed. The tools page, the dialog and the page of the server show when and why:
+
+| Reason of the hub                 | Meaning                                                          |
+| --------------------------------- | ---------------------------------------------------------------- |
+| `DEFINITION_CHANGED`              | The definition had changed when the server was refreshed         |
+| `DEFINITION_CHANGED_AT_RUN_START` | The definition had changed when a run started                    |
+| `DESTINATION_CHANGED`             | The base URL, endpoint path or header name of the server changed |
+
+"Never reset, or classified since" is shown if there is nothing to report. Resets by a hub older than 0.2.0 look the same, because it did
+not record them. The page of a server checks its first 1,000 tools and says so if there are more.
+
+"Include removed tools" also lists tools that their server no longer offers. They cannot be classified. The hub keeps their old risk
+level, **which applies again if the tool comes back unchanged**.
 
 ### Runs and the idle timeout
+
+The length of the message, the steps of an agent and the days of the run filter are checked against what the hub accepts, from
+`GET /api/v1/limits`. If that request fails, the UI allows the highest values that any hub can have (32,000 characters, 25 steps, 366
+days), and the hub refuses what is too much for it.
 
 Starting a run waits for its result. "Stop waiting", leaving the page and the idle timeout do not stop the run: it goes on in the
 hub and can still use tools. After logging in again, you find it in the list of runs. The hub cannot stop a run while it is working.
@@ -186,8 +226,8 @@ npm run types:fetch
 `npm run types:generate` only repeats the second half, without a hub. CI checks that both files fit together, but it cannot
 notice that the hub has changed.
 
-`src/api/limits.ts` repeats the limits of the document for the forms, so that the document does not become part of the build. A test
-compares them.
+`src/api/limits.ts` repeats the fixed limits of the document for the forms, so that the document does not become part of the build. It
+also has the fallbacks for the configurable limits. A test compares both with the document.
 
 ### Layout
 
@@ -209,12 +249,13 @@ src/test/                 Simulated hub and test data
 
 ## Roadmap
 
-| Phase | Content                               | Status  |
-| ----- | ------------------------------------- | ------- |
-| 7a    | Login, approval inbox, run viewer     | done    |
-| 7b    | Servers, tools, agents, starting runs | done    |
-| Next  | Analytics dashboard                   | planned |
-| Next  | Docker image for production           | planned |
+| Phase | Content                                                                               | Status  |
+| ----- | ------------------------------------------------------------------------------------- | ------- |
+| 7a    | Login, approval inbox, run viewer                                                     | done    |
+| 7b    | Servers, tools, agents, starting runs                                                 | done    |
+| 7b.1  | Classification tied to the definition that was read, reset reasons, limits of the hub | done    |
+| Next  | Analytics dashboard                                                                   | planned |
+| Next  | Docker image for production                                                           | planned |
 
 [docs/backend-needs.md](docs/backend-needs.md) lists what the UI needs from the hub.
 

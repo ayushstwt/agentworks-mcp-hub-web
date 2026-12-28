@@ -1,8 +1,9 @@
 import { useState, type SyntheticEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAgent, useAgentWrites } from '../../api/agents'
-import { AGENT_LIMITS, MAX_STEPS_CEILING } from '../../api/limits'
+import { AGENT_LIMITS } from '../../api/limits'
 import { rawText, type Agent } from '../../api/types'
+import { useLimits } from '../../api/useLimits'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import {
   checkSlug,
@@ -73,10 +74,10 @@ function valuesOf(agent: Agent | null): Values {
   }
 }
 
-function check(values: Values): Problems {
+function check(values: Values, highestSteps: number): Problems {
   const steps = values.maxSteps.trim()
   const { min } = AGENT_LIMITS.maxSteps
-  const validSteps = /^\d{1,3}$/.test(steps) && Number(steps) >= min && Number(steps) <= MAX_STEPS_CEILING
+  const validSteps = /^\d{1,3}$/.test(steps) && Number(steps) >= min && Number(steps) <= highestSteps
   return {
     name: checkText(values.name.trim(), AGENT_LIMITS.name, { required: true }),
     slug: checkSlug(values.slug.trim(), AGENT_LIMITS.slug),
@@ -84,9 +85,7 @@ function check(values: Values): Problems {
     systemPrompt: checkText(values.systemPrompt, AGENT_LIMITS.systemPrompt, { required: true }),
     model: checkText(values.model.trim(), AGENT_LIMITS.model),
     maxSteps:
-      steps === '' || validSteps
-        ? null
-        : `Enter a whole number from ${min} to ${MAX_STEPS_CEILING}, or nothing.`,
+      steps === '' || validSteps ? null : `Enter a whole number from ${min} to ${highestSteps}, or nothing.`,
   }
 }
 
@@ -95,6 +94,7 @@ const CODES = { E016: { fields: ['slug'], text: 'Another agent already has this 
 function AgentForm({ agent }: { agent: Agent | null }) {
   const navigate = useNavigate()
   const { create, update } = useAgentWrites()
+  const { runSteps, fromHub } = useLimits()
   const { state, submit, sending } = useSubmit<Agent>({ once: true })
   const [values, setValues] = useState(() => valuesOf(agent))
   const [enabled, setEnabled] = useState(true)
@@ -111,7 +111,7 @@ function AgentForm({ agent }: { agent: Agent | null }) {
 
   function onSubmit(event: SyntheticEvent) {
     event.preventDefault()
-    const found = check(values)
+    const found = check(values, runSteps)
     setProblems(found)
     if (hasProblem(found)) {
       return
@@ -160,7 +160,7 @@ function AgentForm({ agent }: { agent: Agent | null }) {
       <TextField
         label="Most model calls per run (optional)"
         inputMode="numeric"
-        hint="Can only lower the limit of the hub, which is 8 unless it was configured differently."
+        hint={`Can only lower the limit of the hub, which is ${fromHub ? '' : 'at most '}${runSteps}.`}
         {...field('maxSteps')}
       />
       {agent === null ? (

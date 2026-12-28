@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { agentsHandler, listedApproval, listOf, ok, run, TEST_KEY, unauthorized } from '../test/fixtures'
+import { NOW, agentsHandler, listedApproval, listOf, ok, run, TEST_KEY, unauthorized } from '../test/fixtures'
 import { renderApp } from '../test/render'
 import { server } from '../test/server'
 import { credentials, endSession, IDLE_MS, isLoggedIn, lastEndReason, restoreSession } from './session'
@@ -183,7 +183,7 @@ describe('restoreSession', () => {
     ['has no time', () => null],
     ['has a broken time', () => 'x'],
   ])('forgets a key that %s', (_name, time) => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ now: NOW })
     stored(time())
     restoreSession()
     expect(isLoggedIn()).toBe(false)

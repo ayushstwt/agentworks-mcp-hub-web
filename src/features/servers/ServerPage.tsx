@@ -14,6 +14,7 @@ import { ResultArea } from '../../components/ResultArea'
 import { StatusBadge } from '../../components/StatusBadge'
 import { Uncertain } from '../../components/Uncertain'
 import { UntrustedText } from '../../components/UntrustedText'
+import { ServerResets } from './ServerResets'
 import { RefreshResult } from './ServerResult'
 
 export function ServerPage() {
@@ -46,6 +47,7 @@ function ServerDetails({ id }: { id: number }) {
         <>
           <Actions server={query.data} />
           <Facts server={query.data} />
+          <ServerResets id={id} />
         </>
       )}
     </>

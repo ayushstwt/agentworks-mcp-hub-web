@@ -26,12 +26,11 @@ export const AGENT_LIMITS = {
 
 export const TOOL_SEARCH_LIMIT = 255
 
-/*
- * Both can be set lower in the configuration of the hub, and its API document has neither. These are the highest
- * values that a hub can be configured with. The hub refuses what is above its own setting.
+/**
+ * The highest values that any hub can be configured with. They only count until the hub has said what it accepts, or
+ * if it does not say it. It refuses what is above its own setting in any case.
  */
-export const MESSAGE_CEILING = 32_000
-export const MAX_STEPS_CEILING = 25
+export const CEILINGS = { runMessageChars: 32_000, runSteps: 25, dateRangeDays: 366 } as const
 
 /** The API document leaves out that a pattern applies to the whole text. */
 export function matches(pattern: string, text: string): boolean {

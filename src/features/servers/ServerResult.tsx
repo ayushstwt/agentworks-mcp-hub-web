@@ -28,7 +28,7 @@ export function RefreshResult({ server }: { server: McpServer }) {
   )
 }
 
-/** The hub only names these tools in the answer to the request that reset them. */
+/** Also names changed tools that had no risk level to lose, for which the hub records no reset. */
 export function ResetTools({ server }: { server: McpServer }) {
   const reset = server.resetTools ?? []
   if (reset.length === 0) {
@@ -47,11 +47,19 @@ export function ResetTools({ server }: { server: McpServer }) {
           </li>
         ))}
       </ul>
-      <p>
-        Their definition, or the address or header of their server, changed. Read and classify them again,
-        then give them back to the agents. A change is not always visible: the hub also looks at behaviour
-        hints and at the end of long descriptions, which it does not show. This list is only shown now.
-      </p>
+      {server.status === 'NEVER_CHECKED' ? (
+        <p>
+          The address or header of their server changed. They cannot be classified before the hub has read
+          them there: choose "Read tools again" on the page of the server first. Then read and classify them,
+          and give them back to the agents.
+        </p>
+      ) : (
+        <p>
+          Their definition changed. Read and classify them again, then give them back to the agents. A change
+          is not always visible: the hub also looks at behaviour hints and at the end of long descriptions,
+          which it does not show.
+        </p>
+      )}
     </div>
   )
 }

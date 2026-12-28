@@ -3,27 +3,15 @@
 Changes for [agentworks-mcp-hub](https://github.com/ayushstwt/agentworks-mcp-hub) that would make the UI better. Nothing here
 blocks the current version.
 
-## High priority
-
-**`PUT /api/v1/tools/{id}/risk` should return the tool's definition hash with the tool and require it in the request, answering 409
-on a mismatch, so a classification is tied to the definition that was reviewed.**
-
-Now a tool that changes while somebody reads it can be classified unread. Until then, the UI reads the tool again right before it
-sends the request and stops if anything visible has changed. That makes the gap small but does not close it, and it cannot notice
-changes that the hub does not show. `GET /api/v1/tools` and `GET /api/v1/mcp-servers/{id}/tools` would need the hash too, because
-that is where the UI reads the tools.
-
 ## Setup screens
 
-| Need                                                                   | Why                                                                                             | Until then                                                                                          |
-| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Removed tools in the catalog, for example with a filter                | `GET /api/v1/tools` leaves out tools that their server no longer offers                         | They are only visible on agents that still have them                                                |
-| Whether and when a tool was reset, stored with the tool                | `resetTools` is only in the answer to the one request that caused it. A run can reset tools too | The UI shows that answer. Later it only says that a tool is unclassified                            |
-| Behaviour hints, and the end of descriptions that were cut             | A change of them resets a tool, but nobody can see what changed                                 | The UI says that a reset tool can look the same as before                                           |
-| The limits of the message and of `maxSteps` in the API                 | Both can be configured, and the API document has neither                                        | The UI stops at 32,000 and 25, the highest possible values, and shows the error of the hub for less |
-| The id of a run before it is over                                      | `POST /api/v1/agents/{id}/runs` only answers at the end                                         | If the answer is lost, the UI links to the runs of the agent                                        |
-| A way to cancel a run that is `RUNNING`                                | Only paused runs can be cancelled                                                               | "Stop waiting" stops waiting, not the run                                                           |
-| A version check on `PUT` for servers, agents and the tools of an agent | The last change wins without a warning                                                          | The UI loads the current settings when a form is opened                                             |
+| Need                                                                                | Why                                                                                                                             | Until then                                                                            |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Behaviour hints, and the end of descriptions that were cut                          | A change of them resets a tool, but nobody can see what changed                                                                 | The UI says that a reset tool can look the same as before                             |
+| The id of a run before it is over                                                   | `POST /api/v1/agents/{id}/runs` only answers at the end                                                                         | If the answer is lost, the UI links to the runs of the agent                          |
+| A way to cancel a run that is `RUNNING`                                             | Only paused runs can be cancelled                                                                                               | "Stop waiting" stops waiting, not the run                                             |
+| `GET /api/v1/tools/{id}`, a single tool by its id                                   | The dialog for classifying reads the tool when it opens and after `E035`                                                        | The UI searches by server and name, with removed tools, and takes the one with the id |
+| A version check on `PUT` for servers, agents, the tools of an agent and risk levels | The last change wins without a warning. `definitionHash` protects the definition, not the level that somebody else has just set | The UI loads the current settings when a form or the dialog is opened                 |
 
 ## Approvals, runs and login
 

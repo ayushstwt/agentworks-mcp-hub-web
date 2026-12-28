@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { listedApproval, listOf, TEST_KEY } from '../test/fixtures'
+import { NOW, listedApproval, listOf, TEST_KEY } from '../test/fixtures'
 import { renderApp } from '../test/render'
 import { server } from '../test/server'
 import { credentials, IDLE_MS, isLoggedIn, startSession } from './session'
@@ -17,7 +17,7 @@ describe('idle timeout', () => {
 
   beforeEach(() => {
     requests = 0
-    vi.useFakeTimers()
+    vi.useFakeTimers({ now: NOW })
     server.use(
       http.get('/api/v1/approvals', () => {
         requests++

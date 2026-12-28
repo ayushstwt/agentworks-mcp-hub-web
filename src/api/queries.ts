@@ -22,6 +22,8 @@ export const POLL_RUNNING_MS = 3_000
 
 const LOAD_PAGE_SIZE = 100
 const MAX_LOAD_PAGES = 10
+/** The most items that `loadAll` gives. */
+export const MAX_LOADED = LOAD_PAGE_SIZE * MAX_LOAD_PAGES
 
 export interface RunFilters {
   status: RunStatus | null
@@ -54,7 +56,9 @@ export const keys = {
   serverList: ({ page, size }: Paging) => ['servers', 'list', page, size] as const,
   server: (id: number) => ['servers', 'detail', id] as const,
   allTools: ['tools', 'all'] as const,
+  serverTools: (id: number) => ['tools', 'server', id] as const,
   toolList: (filter: string, { page, size }: Paging) => ['tools', 'list', filter, page, size] as const,
+  limits: ['limits'] as const,
 }
 
 export function createQueryClient(): QueryClient {

@@ -1,29 +1,31 @@
 import { useState, type SyntheticEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { TOOL_SEARCH_LIMIT } from '../../api/limits'
 import { useAllServers } from '../../api/servers'
-import { ToolChangedError, useClassify, useTools, type ToolFilters } from '../../api/tools'
-import type { McpServer, RiskLevel, Tool } from '../../api/types'
+import { useTools, type ToolFilters } from '../../api/tools'
+import type { McpServer, Tool } from '../../api/types'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import { formatDateTime } from '../../components/format'
-import { useSubmit } from '../../components/form/useSubmit'
 import { IgnoredParams } from '../../components/IgnoredParams'
 import { PageTitle } from '../../components/PageTitle'
 import { Pagination } from '../../components/Pagination'
 import { pagingParams, ParamReader, parseId, type Paging } from '../../components/params'
 import { RefreshBar } from '../../components/RefreshBar'
+import { ResetInfo } from '../../components/ResetInfo'
 import { ResultArea } from '../../components/ResultArea'
 import { StatusBadge } from '../../components/StatusBadge'
 import { Uncertain } from '../../components/Uncertain'
 import { UntrustedText, visibleString } from '../../components/UntrustedText'
-import { ClassifyDialog } from './ClassifyDialog'
+import { ClassifyDialog, type Outcome } from './ClassifyDialog'
 
+const parseRemoved = (value: string) => (value === '1' ? true : null)
 const parseName = (value: string) => (value !== '' && value.length <= TOOL_SEARCH_LIMIT ? value : null)
 
-function addressOf({ serverId, name }: ToolFilters, paging: Paging): Record<string, string> {
+function addressOf({ serverId, name, includeRemoved }: ToolFilters, paging: Paging): Record<string, string> {
   return {
     ...(serverId !== null && { server: String(serverId) }),
     ...(name !== null && { name }),
+    ...(includeRemoved && { removed: '1' }),
     ...pagingParams(paging),
   }
 }
@@ -34,20 +36,16 @@ export function ToolsPage() {
   const filters: ToolFilters = {
     serverId: reader.read('server', parseId),
     name: reader.read('name', parseName),
+    includeRemoved: reader.read('removed', parseRemoved) ?? false,
   }
   const paging = reader.paging()
   const tools = useTools(filters, paging)
   const servers = useAllServers()
-  const classify = useClassify()
-  const classification = useSubmit<Tool>()
+  const [outcome, setOutcome] = useState<Outcome | { status: 'idle' }>({ status: 'idle' })
   const [chosen, setChosen] = useState<Tool | null>(null)
 
   function change(changed: Partial<ToolFilters>) {
     setParams(addressOf({ ...filters, ...changed }, { ...paging, page: 0 }))
-  }
-
-  function save(tool: Tool, level: RiskLevel) {
-    void classification.submit(() => classify(tool, level)).then(() => setChosen(null))
   }
 
   return (
@@ -69,22 +67,35 @@ export function ToolsPage() {
           onChange={(serverId) => change({ serverId })}
         />
         <NameSearch key={filters.name} name={filters.name} onSearch={(name) => change({ name })} />
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={filters.includeRemoved}
+            onChange={(event) => change({ includeRemoved: event.target.checked })}
+          />
+          Include removed tools
+        </label>
       </div>
       {reader.ignored && <IgnoredParams />}
       <p className="hint">
-        Unclassified means that nobody has classified the tool yet, or that the hub reset it because its
-        definition or the address of its server changed. The hub does not say which. Tools that a server no
-        longer offers are not in this list; agents that had them still show them.
+        Unclassified means that nobody has classified the tool yet, that somebody took its level away, or that
+        the hub reset it. "Last reset" says why. Resets by a hub older than version 0.2.0 were not recorded.
       </p>
-      <ResultArea state={classification.state}>
-        {classification.state.status === 'done' && (
+      {filters.includeRemoved && (
+        <p className="hint">
+          A removed tool is one that its server no longer offers. It cannot be used or classified. The hub
+          keeps its old risk level, which applies again if the tool comes back unchanged.
+        </p>
+      )}
+      <ResultArea state={outcome}>
+        {outcome.status === 'done' && (
           <p role="status" className="notice good">
             <span aria-hidden="true">✓ </span>
-            <UntrustedText text={classification.state.data.qualifiedName} /> is now{' '}
-            <StatusBadge status={classification.state.data.riskLevel} />
+            <UntrustedText text={outcome.data.qualifiedName} /> is now{' '}
+            <StatusBadge status={outcome.data.riskLevel} />
           </p>
         )}
-        {classification.state.status === 'failed' && <ClassifyError error={classification.state.error} />}
+        {outcome.status === 'failed' && <ClassifyError error={outcome.error} />}
       </ResultArea>
       {tools.isError && (
         <ErrorNotice error={tools.error} title="The tools could not be loaded">
@@ -96,7 +107,10 @@ export function ToolsPage() {
         <ToolTable
           tools={tools.data.items}
           filtered={filters.serverId !== null || filters.name !== null}
-          onChoose={setChosen}
+          onChoose={(tool) => {
+            setOutcome({ status: 'idle' })
+            setChosen(tool)
+          }}
         />
       )}
       {tools.data && (
@@ -108,10 +122,12 @@ export function ToolsPage() {
       )}
       {chosen !== null && (
         <ClassifyDialog
-          tool={chosen}
+          chosen={chosen}
           serverName={servers.data?.items.find((server) => server.id === chosen.serverId)?.name}
-          sending={classification.sending}
-          onClassify={(level) => save(chosen, level)}
+          onDone={(result) => {
+            setOutcome(result)
+            setChosen(null)
+          }}
           onCancel={() => setChosen(null)}
         />
       )}
@@ -120,16 +136,6 @@ export function ToolsPage() {
 }
 
 function ClassifyError({ error }: { error: unknown }) {
-  if (error instanceof ToolChangedError) {
-    return (
-      <div role="alert" className="notice bad">
-        <strong>
-          <span aria-hidden="true">✕ </span>The tool changed while you were reading it
-        </strong>
-        <p>Nothing was saved. Open it again and read the new version. It may also be gone.</p>
-      </div>
-    )
-  }
   return (
     <ErrorNotice error={error} title="The classification was not confirmed">
       <Uncertain error={error} check="Look at the risk level below." />
@@ -222,6 +228,7 @@ function ToolTable({ tools, filtered, onChoose }: ToolTableProps) {
             <th scope="col">Tool</th>
             <th scope="col">Description (untrusted)</th>
             <th scope="col">Risk level</th>
+            <th scope="col">Last reset</th>
             <th scope="col">Found</th>
             <th scope="col">Action</th>
           </tr>
@@ -237,16 +244,31 @@ function ToolTable({ tools, filtered, onChoose }: ToolTableProps) {
               </td>
               <td>
                 <StatusBadge status={tool.riskLevel} />
+                {tool.removedAt != null && (
+                  <p>
+                    <strong>Removed</strong>, not offered since {formatDateTime(tool.removedAt)}
+                  </p>
+                )}
+              </td>
+              <td>
+                <ResetInfo tool={tool} />
               </td>
               <td>{formatDateTime(tool.discoveredAt)}</td>
               <td>
-                <button
-                  type="button"
-                  aria-label={`Read and classify tool #${tool.id}`}
-                  onClick={() => onChoose(tool)}
-                >
-                  Classify…
-                </button>
+                {tool.removedAt == null && (
+                  <button
+                    type="button"
+                    aria-label={`Read and classify tool #${tool.id}`}
+                    onClick={() => onChoose(tool)}
+                  >
+                    Classify…
+                  </button>
+                )}
+                {tool.removedAt == null && tool.review === 'refresh-first' && (
+                  <p>
+                    <Link to={`/servers/${tool.serverId}`}>Refresh the server first</Link>
+                  </p>
+                )}
               </td>
             </tr>
           ))}

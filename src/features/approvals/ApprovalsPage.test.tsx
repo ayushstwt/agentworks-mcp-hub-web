@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
-import { approval, failure, HOSTILE, listedApproval, listOf, VERY_LONG } from '../../test/fixtures'
+import { NOW, approval, failure, HOSTILE, listedApproval, listOf, VERY_LONG } from '../../test/fixtures'
 import { renderApp } from '../../test/render'
 import { server } from '../../test/server'
 
@@ -81,7 +81,7 @@ describe('approval inbox', () => {
   })
 
   it('polls every 10 seconds, but not in a hidden tab', async () => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ now: NOW })
     const queries = hub(() => listOf([listedApproval({ id: 1 + queries.length })]))
     renderApp('/approvals')
     await act(() => vi.advanceTimersByTimeAsync(1_000))

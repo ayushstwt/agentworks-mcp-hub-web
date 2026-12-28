@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { failure, gate, listOf, mcpServer, ok } from '../../test/fixtures'
+import { failure, gate, listOf, mcpServer, ok, tool } from '../../test/fixtures'
+import { formatDateTime } from '../../components/format'
 import { findText, pageText, reactTree, watchQueryClient } from '../../test/leaks'
 import { renderApp } from '../../test/render'
 import { server } from '../../test/server'
@@ -19,6 +20,7 @@ function hub(stored = mcpServer()) {
   server.use(
     http.get(PATH, () => listOf([stored])),
     http.get(ONE, () => ok(stored)),
+    http.get('/api/v1/tools', () => listOf([])),
     http.post(PATH, async ({ request }) => {
       bodies.push(await request.json())
       return ok(stored)
@@ -87,6 +89,71 @@ describe('server list', () => {
 })
 
 describe('server page', () => {
+  it('lists the tools that lost their level, with the reason and the time', async () => {
+    hub()
+    const resetAt = '2026-01-14T09:30:00Z'
+    const queries: string[] = []
+    server.use(
+      http.get('/api/v1/tools', ({ request }) => {
+        queries.push(new URL(request.url).searchParams.toString())
+        return listOf([
+          tool({ id: 1, qualifiedName: 'mail.a', resetAt, resetReason: 'DEFINITION_CHANGED' }),
+          tool({ id: 2, qualifiedName: 'mail.b', resetAt, resetReason: 'DEFINITION_CHANGED_AT_RUN_START' }),
+          tool({
+            id: 3,
+            qualifiedName: 'mail.c',
+            resetAt,
+            resetReason: 'DESTINATION_CHANGED',
+            definitionHash: null,
+          }),
+          tool({ id: 4, qualifiedName: 'mail.d' }),
+        ])
+      }),
+    )
+    renderApp('/servers/3')
+    const area = await screen.findByRole('region', { name: 'Reset tools' })
+    const items = await within(area).findAllByRole('listitem')
+    const time = formatDateTime(resetAt as unknown as Parameters<typeof formatDateTime>[0])
+    expect(items.map((item) => item.textContent)).toEqual([
+      `mail.a: Its definition had changed when the server was refreshed. Reset at ${time}`,
+      `mail.b: Its definition had changed when a run started. Reset at ${time}`,
+      `mail.c: The address or header name of its server changed. Reset at ${time}`,
+    ])
+    expect(within(area).getByText(/^1 of the tools cannot be classified/)).toBeVisible()
+    expect(within(area).queryByText('This list is cut')).toBeNull()
+    expect(queries).toEqual(['serverId=3&page=0&size=100'])
+  })
+
+  it('says when no tool was reset, and when the tools cannot be loaded', async () => {
+    hub()
+    const user = renderApp('/servers/3')
+    expect(await screen.findByText(/None of the tools is waiting/)).toBeVisible()
+    server.use(http.get('/api/v1/tools', () => failure(500, 'INTERNAL_ERROR', 'An unexpected error')))
+    server.use(http.post(`${ONE}/refresh`, () => ok(mcpServer())))
+    await user.click(screen.getByRole('button', { name: 'Read tools again' }))
+    expect(await screen.findByText('The tools of the server could not be loaded')).toBeVisible()
+  })
+
+  it.each([
+    [10, false],
+    [11, true],
+  ])('loads at most 1,000 tools and says that %s pages are cut: %s', async (totalPages, cut) => {
+    hub()
+    const pages: string[] = []
+    server.use(
+      http.get('/api/v1/tools', ({ request }) => {
+        const page = new URL(request.url).searchParams.get('page') ?? ''
+        pages.push(page)
+        return listOf([tool({ id: Number(page) + 1 })], Number(page), totalPages, totalPages * 100)
+      }),
+    )
+    renderApp('/servers/3')
+    await screen.findByText(cut ? /None of these tools/ : /None of the tools/)
+    expect(pages).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'])
+    expect(screen.queryByText('This list is cut') !== null).toBe(cut)
+    expect(screen.queryByText(/more than 1,000 tools. Only the first 1,000 were checked/) !== null).toBe(cut)
+  })
+
   it('shows why a check failed', async () => {
     hub()
     server.use(
@@ -281,6 +348,7 @@ describe('server form', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save the change' }))
     expect(await screen.findByText('mail.send_email')).toBeVisible()
     expect(screen.getByText(/No secret is stored for its header now/)).toBeVisible()
+    expect(screen.getByText(/cannot be classified before the hub has read them there/)).toBeVisible()
     expect(bodies).toHaveLength(1)
   })
 

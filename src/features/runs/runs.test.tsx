@@ -2,10 +2,12 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import {
+  NOW,
   agentsHandler,
   approval,
   failure,
   HOSTILE,
+  limits,
   listOf,
   ok,
   run,
@@ -111,6 +113,7 @@ describe('run list', () => {
     ['', '2026-01-10', 'Enter both days.'],
     ['2026-01-11', '2026-01-10', 'The first day must not be after the last day.'],
     ['1969-12-31', '2026-01-10', 'Enter complete dates from 1970 on.'],
+    ['2025-10-01', '2025-12-30', 'At most 90 days are allowed, both included. These are 91.'],
   ])('does not ask the hub for the days %s to %s', async (from, to, problem) => {
     const queries = hub(() => listOf([run()]))
     const user = renderApp('/runs')
@@ -119,6 +122,35 @@ describe('run list', () => {
     await user.click(screen.getByRole('button', { name: 'Apply days' }))
     expect(screen.getByRole('alert')).toHaveTextContent(problem)
     expect(queries.map(String)).toEqual([EVERYTHING])
+  })
+
+  it('takes the longest range from the hub and counts both days', async () => {
+    const queries = hub(() => listOf([run()]))
+    server.use(http.get('/api/v1/limits', () => ok(limits(8000, 8, 30))))
+    const user = renderApp('/runs')
+    expect(await screen.findByText(/at most 30 days/)).toBeVisible()
+    await screen.findByRole('link', { name: '#100' })
+    setDays('2026-01-01', '2026-01-31')
+    await user.click(screen.getByRole('button', { name: 'Apply days' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'At most 30 days are allowed, both included. These are 31.',
+    )
+    setDays('2026-01-01', '2026-01-30')
+    await user.click(screen.getByRole('button', { name: 'Apply days' }))
+    await waitFor(() => expect(last(queries)).toBe('from=2026-01-01&to=2026-01-30&page=0&size=20'))
+  })
+
+  it('allows 366 days if the hub does not say its limit', async () => {
+    const queries = hub(() => listOf([run()]))
+    server.use(http.get('/api/v1/limits', () => failure(500, 'INTERNAL_ERROR', 'An unexpected error')))
+    const user = renderApp('/runs')
+    await screen.findByRole('link', { name: '#100' })
+    setDays('2024-01-01', '2025-01-01')
+    await user.click(screen.getByRole('button', { name: 'Apply days' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('At most 366 days')
+    setDays('2024-01-01', '2024-12-31')
+    await user.click(screen.getByRole('button', { name: 'Apply days' }))
+    await waitFor(() => expect(last(queries)).toBe('from=2024-01-01&to=2024-12-31&page=0&size=20'))
   })
 
   it('shows what the hub says about a range that is too long for it', async () => {
@@ -161,7 +193,7 @@ describe('run list', () => {
   })
 
   it('polls every 10 seconds', async () => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ now: NOW })
     const queries = hub(() => listOf([run({ id: 1 + queries.length })]))
     renderApp('/runs')
     await act(() => vi.advanceTimersByTimeAsync(1_000))
@@ -416,7 +448,7 @@ describe('run detail', () => {
   })
 
   it('polls while the run goes on and stops when it is over', async () => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ now: NOW })
     let requests = 0
     server.use(
       http.get('/api/v1/runs/100', () => {

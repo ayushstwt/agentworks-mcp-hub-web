@@ -23,6 +23,11 @@ function hub(text: string) {
     title: text,
     description: text,
     inputSchema: { [text]: text },
+    // None of these can hold a text according to the API. A broken hub could send one all the same.
+    riskLevel: 'UNCLASSIFIED',
+    definitionHash: text,
+    resetAt: text,
+    resetReason: text as 'DEFINITION_CHANGED',
   })
   const badAgent = agent({
     name: text,
@@ -40,7 +45,13 @@ function hub(text: string) {
     http.get('/api/v1/mcp-servers/3', () => ok(badServer)),
     http.post('/api/v1/mcp-servers/3/refresh', () => ok(badServer)),
     http.put('/api/v1/mcp-servers/3', () => ok(badServer)),
-    http.get('/api/v1/tools', () => listOf([badTool])),
+    http.get('/api/v1/tools', ({ request }) => {
+      // The dialog asks for removed tools too, but needs one that can be classified.
+      const { searchParams } = new URL(request.url)
+      const removed = searchParams.has('includeRemoved') && !searchParams.has('name')
+      return listOf([removed ? { ...badTool, removedAt: text } : badTool])
+    }),
+    http.put('/api/v1/tools/11/risk', () => failure(409, 'E035', text)),
     http.get('/api/v1/agents', () => listOf([badAgent])),
     http.get('/api/v1/agents/1', () => ok(badAgent)),
     http.post('/api/v1/agents', () => failure(400, 'E005', text, [{ field: 'name', message: text }])),
@@ -66,11 +77,34 @@ const SCREENS: [name: string, path: string, act: (user: User) => Promise<unknown
       await screen.findByText(/were reset to UNCLASSIFIED/)
     },
   ],
-  ['server page', '/servers/3', () => screen.findByText('Base URL')],
+  [
+    'server page',
+    '/servers/3',
+    async () => within(await screen.findByRole('region', { name: 'Reset tools' })).findByRole('listitem'),
+  ],
   ['deletion of a server', '/servers/3', (user) => button(user, 'Delete…')],
   ['server form', '/servers/3/edit', () => screen.findByLabelText('Name')],
   ['tool catalog', '/tools', () => screen.findByRole('table')],
-  ['classify dialog', '/tools', (user) => button(user, 'Read and classify tool #11')],
+  [
+    'classify dialog',
+    '/tools',
+    async (user) => {
+      await button(user, 'Read and classify tool #11')
+      await screen.findByRole('checkbox', { name: /I have read/ })
+    },
+  ],
+  [
+    'classify dialog after E035',
+    '/tools',
+    async (user) => {
+      await button(user, 'Read and classify tool #11')
+      await user.click(await screen.findByRole('radio', { name: /^SAFE/ }))
+      await user.click(screen.getByRole('checkbox', { name: /I have read/ }))
+      await button(user, 'Save risk level')
+      await screen.findByText(/Below is the tool as the hub has it now/)
+    },
+  ],
+  ['removed tool', '/tools?removed=1', () => screen.findByText('Removed')],
   ['agent list', '/agents', () => screen.findByRole('table')],
   ['agent page', '/agents/1', () => screen.findByRole('list', { name: 'Tools of this agent' })],
   ['disabling of an agent', '/agents/1', (user) => button(user, 'Disable…')],

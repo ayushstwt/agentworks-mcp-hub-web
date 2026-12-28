@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { resetSession } from '../auth/session'
+import { NOW } from './fixtures'
 import { server } from './server'
 
 // How long a test waits for something to appear. One second, the default, is not enough on a busy computer.
@@ -27,7 +28,11 @@ function reset() {
 
 // An unexpected request is a failure, so no test can talk to a real hub.
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
-beforeEach(reset)
+beforeEach(() => {
+  // Only the clock stands still. Timers go on, because the tests wait for things to appear.
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW })
+  reset()
+})
 afterEach(() => {
   cleanup()
   vi.useRealTimers()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AGENT_LIMITS, matches, SERVER_LIMITS, TOOL_SEARCH_LIMIT } from './limits'
+import { AGENT_LIMITS, CEILINGS, matches, SERVER_LIMITS, TOOL_SEARCH_LIMIT } from './limits'
 
 interface Limits {
   maxLength?: number
@@ -11,7 +11,16 @@ interface Limits {
 }
 
 interface Spec {
-  paths: Record<string, Record<string, { parameters: { name: string; schema: Limits }[] }>>
+  paths: Record<
+    string,
+    Record<
+      string,
+      {
+        parameters: { name: string; schema: Limits }[]
+        responses: Record<string, { content: Record<string, { example?: { data: unknown } }> }>
+      }
+    >
+  >
   components: { schemas: Record<string, { properties: Record<string, Limits> }> }
 }
 
@@ -56,10 +65,13 @@ describe('limits', () => {
     expect(name?.schema.maxLength).toBe(TOOL_SEARCH_LIMIT)
   })
 
-  // As soon as the document has these limits, the UI should use them and not only the highest possible ones.
-  it('of the message and the steps are not in the API document', () => {
-    expect(fieldsOf('AgentRunRequest').message?.maxLength).toBeUndefined()
-    expect(fieldsOf('AgentRequest').maxSteps?.maximum).toBeUndefined()
+  // The document has them only in the example of the answer.
+  it('that depend on the configuration have the ceilings of the hub as a fallback', () => {
+    const answer = spec.paths['/api/v1/limits']?.get?.responses['200']?.content['application/json']
+    const data = answer?.example?.data as Record<string, { ceiling: number }>
+    expect(Object.fromEntries(Object.entries(data).map(([name, { ceiling }]) => [name, ceiling]))).toEqual(
+      CEILINGS,
+    )
   })
 })
 

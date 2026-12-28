@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { Link } from 'react-router'
 import { useAgentWrites } from '../../api/agents'
-import { MESSAGE_CEILING } from '../../api/limits'
 import { useRun, type LoadedRun } from '../../api/queries'
 import type { Agent } from '../../api/types'
+import { useLimits } from '../../api/useLimits'
 import { IDLE_MS } from '../../auth/session'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import {
@@ -23,6 +23,7 @@ import { Trace } from '../runs/Trace'
 
 export function RunPanel({ agent }: { agent: Agent }) {
   const { run } = useAgentWrites()
+  const { runMessageChars, fromHub } = useLimits()
   const { state, submit, sending } = useSubmit<LoadedRun>()
   const [message, setMessage] = useState('')
   const [problems, setProblems] = useState<Problems>({})
@@ -36,7 +37,7 @@ export function RunPanel({ agent }: { agent: Agent }) {
 
   function onSubmit(event: SyntheticEvent) {
     event.preventDefault()
-    const found = { message: checkText(message, MESSAGE_CEILING, { required: true }) }
+    const found = { message: checkText(message, runMessageChars, { required: true }) }
     setProblems(found)
     if (hasProblem(found) || sending) {
       return
@@ -64,7 +65,7 @@ export function RunPanel({ agent }: { agent: Agent }) {
           onChange={setMessage}
           disabled={sending || !agent.enabled}
           problem={problemOf('message', problems, error)}
-          hint={`${message.length.toLocaleString('en')} of at most ${MESSAGE_CEILING.toLocaleString('en')} characters. The hub can be set to less, by default 8,000.`}
+          hint={`${message.length.toLocaleString('en')} of at most ${runMessageChars.toLocaleString('en')} characters.${fromHub ? '' : ' The hub can be set to less.'}`}
         />
         {!agent.enabled && <p>The agent is disabled. Enable it to run it.</p>}
         <div className="actions">

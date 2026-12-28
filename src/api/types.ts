@@ -39,7 +39,16 @@ export type Step = Wire<Schemas['AgentRunStepResponse']>
 export type Agent = Wire<Schemas['AgentResponse']>
 export type AgentTool = Wire<Schemas['AgentTool']>
 export type McpServer = Wire<Schemas['McpServerResponse']>
-export type Tool = Wire<Schemas['McpToolResponse']>
+export type WireTool = Wire<Schemas['McpToolResponse']>
+/**
+ * A tool without its definition hash. The hash is what a classification is tied to, so only the dialog in which
+ * somebody reads the definition gets it. It is never in a cache.
+ *
+ * - `ready`: the hub sent a hash
+ * - `refresh-first`: the hub has none until the server of the tool is refreshed
+ * - `old-hub`: the hub does not know hashes
+ */
+export type Tool = Omit<WireTool, 'definitionHash'> & { review: 'ready' | 'refresh-first' | 'old-hub' }
 
 /*
  * The fields that the UI cannot do without. The types only repeat what the hub promises, so the client checks that
@@ -110,7 +119,7 @@ export const TOOL_FIELDS = [
   'descriptionTruncated',
   'inputSchema',
   'riskLevel',
-] as const satisfies readonly Essential<Tool>[]
+] as const satisfies readonly Essential<WireTool>[]
 
 export type FieldError = Wire<Schemas['ApiError']>
 /** All of it can be missing, because a proxy may answer instead of the hub. */
@@ -125,6 +134,9 @@ export type StepOutcome = Step['outcome']
 export type StepType = Step['type']
 export type ServerStatus = McpServer['status']
 export type RiskLevel = Tool['riskLevel']
+export type ResetReason = NonNullable<Tool['resetReason']>
+export type ToolRiskRequest = Schemas['ToolRiskRequest']
+export type Limits = Schemas['LimitsResponse']
 export type CreateServerRequest = Schemas['CreateMcpServerRequest']
 export type UpdateServerRequest = Schemas['UpdateMcpServerRequest']
 export type AgentRequest = Schemas['AgentRequest']

@@ -9,6 +9,12 @@ type McpServer = Schemas['McpServerResponse']
 type Tool = Schemas['McpToolResponse']
 type Agent = Schemas['AgentResponse']
 
+/** The time in every test. Only tests with fake timers let it pass. */
+export const NOW = Date.parse('2026-01-15T10:20:00Z')
+
+export const HASH = 'a1'.repeat(32)
+export const OTHER_HASH = 'b2'.repeat(32)
+
 export const TEST_KEY = 'test-admin-key'
 
 /** Markup, a script link and characters that reverse or hide text. */
@@ -118,7 +124,11 @@ export function tool(values: Partial<Tool> = {}): Tool {
     descriptionTruncated: false,
     inputSchema: { type: 'object', properties: { to: { type: 'string' } } },
     riskLevel: 'UNCLASSIFIED',
+    definitionHash: HASH,
     discoveredAt: '2026-01-15T10:15:30Z',
+    removedAt: null,
+    resetAt: null,
+    resetReason: null,
     ...values,
   }
 }
@@ -170,6 +180,12 @@ export function failure(status: number, errorCode: string, message: string, erro
     { status },
   )
 }
+
+export const limits = (runMessageChars = 8000, runSteps = 8, dateRangeDays = 90) => ({
+  runMessageChars: { configured: runMessageChars, ceiling: 32_000 },
+  runSteps: { configured: runSteps, ceiling: 25 },
+  dateRangeDays: { configured: dateRangeDays, ceiling: 366 },
+})
 
 export const unauthorized = () => failure(401, 'E004', 'Authentication required')
 

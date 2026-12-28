@@ -234,6 +234,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the configurable limits
+         * @description All other limits of requests are fixed and part of this document.
+         */
+        get: operations["limits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mcp-servers": {
         parameters: {
             query?: never;
@@ -266,7 +286,7 @@ export interface paths {
         get: operations["get"];
         /**
          * Replace a server's settings
-         * @description Without authSecret the stored one is kept, unless baseUrl, endpointPath or authHeaderName change: then it is removed and the tools have to be classified again. Without authHeaderName header and secret are removed. Does not connect: refresh the server afterwards if its connection settings changed.
+         * @description Without authSecret the stored one is kept, unless baseUrl, endpointPath or authHeaderName change: then it is removed, and the tools have to be classified again after a refresh. Without authHeaderName header and secret are removed. Does not connect: refresh the server afterwards if its connection settings changed.
          */
         put: operations["update"];
         post?: never;
@@ -418,7 +438,7 @@ export interface paths {
         get?: never;
         /**
          * Set the risk level of a tool
-         * @description SAFE tools run without asking, SENSITIVE tools need an approval for every call. An UNCLASSIFIED tool is taken away from all agents. The level goes back to UNCLASSIFIED when the tool's definition or its server's address changes.
+         * @description SAFE tools run without asking, SENSITIVE tools need an approval for every call. An UNCLASSIFIED tool is taken away from all agents. The level goes back to UNCLASSIFIED when the tool's definition or its server's address changes. Send the definitionHash of the tool as it was reviewed: if the definition is another one by now, nothing is changed. After a change of the address, refresh the server first.
          */
         put: operations["classify"];
         post?: never;
@@ -828,6 +848,22 @@ export interface components {
             /** Format: date-time */
             timestamp: string;
         };
+        ApiResponseLimitsResponse: {
+            data: components["schemas"]["LimitsResponse"];
+            /** @description Errors only */
+            errorCode?: string;
+            /** @description Details per field or item, if there are any */
+            errors?: components["schemas"]["ApiError"][];
+            message: string;
+            /** @description Lists only */
+            metadata?: components["schemas"]["PageMetadata"];
+            /** @description Errors only */
+            path?: string;
+            /** @example success */
+            status: string;
+            /** Format: date-time */
+            timestamp: string;
+        };
         ApiResponseListAgentAnalyticsResponse: {
             data: components["schemas"]["AgentAnalyticsResponse"][];
             /** @description Errors only */
@@ -1211,6 +1247,28 @@ export interface components {
              */
             toolCalls: number;
         };
+        Limit: {
+            /**
+             * Format: int32
+             * @description The highest value that any hub can be configured with
+             * @example 32000
+             */
+            ceiling: number;
+            /**
+             * Format: int32
+             * @description The highest value that this hub accepts
+             * @example 8000
+             */
+            configured: number;
+        };
+        LimitsResponse: {
+            /** @description Days in one range of the run list and the analytics, including the first and the last */
+            dateRangeDays: components["schemas"]["Limit"];
+            /** @description Characters of the message to an agent */
+            runMessageChars: components["schemas"]["Limit"];
+            /** @description Model calls per run. The configured value is also the default, and the highest value that an agent can have */
+            runSteps: components["schemas"]["Limit"];
+        };
         McpServerResponse: {
             /** @example Authorization */
             authHeaderName: string | null;
@@ -1271,6 +1329,11 @@ export interface components {
             updatedOn: string;
         };
         McpToolResponse: {
+            /**
+             * @description SHA-256 of the full description, the input schema and the behaviour hints, but not of the title. Needed to classify the tool. Null until the server is refreshed, if its address changed or the tool was found by an early version
+             * @example 3f1c9a5e7b2d4086a1c3e5f70918273645566778899aabbccddeeff001122334
+             */
+            definitionHash: string | null;
             /** @example Returns the forecast for a city */
             description: string | null;
             /** @example false */
@@ -1299,6 +1362,24 @@ export interface components {
             name: string;
             /** @example weather.get_forecast */
             qualifiedName: string;
+            /**
+             * Format: date-time
+             * @description When the server stopped offering the tool, or null while it is offered
+             * @example 2026-01-20T08:00:00Z
+             */
+            removedAt: string | null;
+            /**
+             * Format: date-time
+             * @description When the hub set the classified tool back to UNCLASSIFIED. Null if it never did or the tool was classified since
+             * @example 2026-01-18T09:30:00Z
+             */
+            resetAt: string | null;
+            /**
+             * @description Why. Null exactly if resetAt is null
+             * @example DEFINITION_CHANGED
+             * @enum {string|null}
+             */
+            resetReason: "DEFINITION_CHANGED" | "DEFINITION_CHANGED_AT_RUN_START" | "DESTINATION_CHANGED" | null;
             /**
              * @description UNCLASSIFIED tools cannot be given to an agent
              * @example UNCLASSIFIED
@@ -1406,6 +1487,11 @@ export interface components {
             tool: string;
         };
         ToolRiskRequest: {
+            /**
+             * @description The definitionHash of the tool as it was read and reviewed
+             * @example 3f1c9a5e7b2d4086a1c3e5f70918273645566778899aabbccddeeff001122334
+             */
+            definitionHash: string;
             /**
              * @example SAFE
              * @enum {string}
@@ -2159,6 +2245,48 @@ export interface operations {
             };
         };
     };
+    limits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The limits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApiResponseLimitsResponse"];
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "dateRangeDays": {
+                     *           "ceiling": 366,
+                     *           "configured": 90
+                     *         },
+                     *         "runMessageChars": {
+                     *           "ceiling": 32000,
+                     *           "configured": 8000
+                     *         },
+                     *         "runSteps": {
+                     *           "ceiling": 25,
+                     *           "configured": 8
+                     *         }
+                     *       },
+                     *       "message": "Limits retrieved",
+                     *       "status": "success",
+                     *       "timestamp": "2026-01-15T10:20:00Z"
+                     *     }
+                     */
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -2607,6 +2735,8 @@ export interface operations {
                 serverId?: number;
                 /** @description Only tools whose name contains this text, ignoring case */
                 name?: string;
+                /** @description Also tools that their server no longer offers. They have a removedAt */
+                includeRemoved?: boolean;
                 page?: number;
                 size?: number;
             };
@@ -2652,6 +2782,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "data": {
+                     *         "definitionHash": "3f1c9a5e7b2d4086a1c3e5f70918273645566778899aabbccddeeff001122334",
                      *         "description": "Adds two numbers",
                      *         "descriptionTruncated": false,
                      *         "discoveredAt": "2026-01-15T10:15:30Z",
@@ -2661,12 +2792,34 @@ export interface operations {
                      *         },
                      *         "name": "add",
                      *         "qualifiedName": "calc.add",
+                     *         "removedAt": null,
+                     *         "resetAt": null,
+                     *         "resetReason": null,
                      *         "riskLevel": "SAFE",
                      *         "serverId": 1,
                      *         "title": null
                      *       },
                      *       "message": "Tool classified",
                      *       "status": "success",
+                     *       "timestamp": "2026-01-15T10:20:00Z"
+                     *     }
+                     */
+                    "application/json": unknown;
+                };
+            };
+            /** @description The definitionHash is not the current one, or there is none until the server is refreshed (E035) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": null,
+                     *       "errorCode": "E035",
+                     *       "message": "The tool's definition is not the one that was reviewed, please read the tool again",
+                     *       "path": "/api/v1/tools/10/risk",
+                     *       "status": "error",
                      *       "timestamp": "2026-01-15T10:20:00Z"
                      *     }
                      */

@@ -1,5 +1,6 @@
 import { useState, type SyntheticEvent } from 'react'
 import type { RunFilters } from '../../api/queries'
+import { useLimits } from '../../api/useLimits'
 import { parseDay } from '../../components/params'
 
 interface Props {
@@ -7,8 +8,14 @@ interface Props {
   onChange: (days: RunFilters['days']) => void
 }
 
+const DAY_MS = 24 * 60 * 60_000
+
+/** Both days included, as the hub counts. */
+const daysIn = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / DAY_MS + 1
+
 /** Only applies complete ranges, so that a half typed date is no filter. */
 export function DayFilter({ days, onChange }: Props) {
+  const { dateRangeDays } = useLimits()
   const [from, setFrom] = useState(days?.from ?? '')
   const [to, setTo] = useState(days?.to ?? '')
   const [problem, setProblem] = useState<string | null>(null)
@@ -25,6 +32,10 @@ export function DayFilter({ days, onChange }: Props) {
       setProblem('Enter both days.')
     } else if (from > to) {
       setProblem('The first day must not be after the last day.')
+    } else if (daysIn(from, to) > dateRangeDays) {
+      setProblem(
+        `At most ${dateRangeDays} days are allowed, both included. These are ${daysIn(from, to).toLocaleString('en')}.`,
+      )
     } else {
       setProblem(null)
       onChange({ from, to })
@@ -68,7 +79,8 @@ export function DayFilter({ days, onChange }: Props) {
         </p>
       )}
       <p id="days-hint" className="hint">
-        When a run started. The list shows your local time, so a run can be on another day there.
+        When a run started, at most {dateRangeDays} days. The list shows your local time, so a run can be on
+        another day there.
       </p>
     </form>
   )
